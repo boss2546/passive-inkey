@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KEY × Obsidian — สไลด์นำเสนอแผน</title>
+<style>
+  :root{ --ink:#0f0f12; --sub:#7a7a82; --line:#e6e6ea; --bg:#f6f6f8; --card:#fff; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Segoe UI","Sarabun","Noto Sans Thai",sans-serif;
+    background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;overflow:hidden}
+
+  .slide{position:fixed;inset:0;display:none;flex-direction:column;justify-content:center;
+    padding:7vh 9vw;}
+  .slide.active{display:flex}
+  .kicker{font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--sub);text-transform:uppercase;margin-bottom:18px}
+  h1{font-size:clamp(34px,5.6vw,64px);font-weight:700;letter-spacing:-.03em;line-height:1.08}
+  h2{font-size:clamp(26px,3.6vw,40px);font-weight:700;letter-spacing:-.02em;margin-bottom:26px}
+  .lead{font-size:clamp(15px,1.6vw,19px);color:#3c3c43;line-height:1.7;max-width:48em;margin-top:18px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .card h3{font-size:16px;font-weight:700;margin-bottom:8px}
+  .card p,.card li{font-size:14.5px;color:#3c3c43;line-height:1.65}
+  ul{padding-left:20px}
+  li{margin:7px 0}
+  b{font-weight:700}
+  .num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;font-size:14px;margin-right:10px}
+  .mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;background:#0f0f12;color:#eaeaee;
+    border-radius:14px;padding:20px 22px;line-height:1.7;overflow:auto;white-space:pre}
+  .tagrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .tag{border:1px solid var(--ink);border-radius:999px;padding:5px 14px;font-size:13px;font-weight:600}
+  .tag.fill{background:var(--ink);color:#fff}
+  .warn{border-left:4px solid var(--ink);background:#fff;padding:14px 18px;border-radius:10px;border-top:1px solid var(--line);border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.6;margin:8px 0}
+  .big{font-size:clamp(20px,2.6vw,30px);font-weight:700;line-height:1.4;letter-spacing:-.01em;max-width:30em}
+  .dim{color:var(--sub)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+  th{font-weight:700}
+  .src{font-size:11.5px;color:var(--sub);margin-top:22px;line-height:1.6}
+
+  /* nav */
+  #nav{position:fixed;bottom:22px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:14px;z-index:10}
+  #dots{display:flex;gap:7px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#c9c9cf;cursor:pointer}
+  .dot.on{background:var(--ink)}
+  #pageno{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+  .navbtn{border:1px solid var(--line);background:#fff;border-radius:999px;width:36px;height:36px;cursor:pointer;font-size:15px;color:var(--ink)}
+  .hint{position:fixed;top:20px;right:24px;font-size:11.5px;color:var(--sub)}
+</style>
+</head>
+<body>
+
+<!-- 1 ปก -->
+<section class="slide active">
+  <div class="kicker">KEY · แผนพัฒนาเฟสถัดไป</div>
+  <h1>KEY × Obsidian<br><span class="dim">จากข้อมูลดิบ → คลังความจำที่เชื่อมโยง</span></h1>
+  <p class="lead">แผนการใช้ AI แปลง lifelog (เสียง + หน้าจอ) ที่ระบบเก็บอยู่แล้ว ให้กลายเป็นคลังความรู้ใน Obsidian
+     ที่ค้นได้ เชื่อมโยงคน/โปรเจกต์/หัวข้อได้ และคุยกับมันได้ — อิงผลวิจัยเชิงลึกจากผู้ใช้งานจริง ~20 แหล่ง</p>
+  <div class="tagrow">
+    <span class="tag fill">สถานะ: ข้อเสนอ</span><span class="tag">อิงงานวิจัยจริง</span><span class="tag">มิ.ย. 2026</span>
+  </div>
+</section>
+
+<!-- 2 ตอนนี้อยู่ตรงไหน -->
+<section class="slide">
+  <h2>ตอนนี้เราอยู่ตรงไหน</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>✅ สิ่งที่มีแล้ว (Capture Layer)</h3>
+      <ul>
+        <li>อัดเสียง → ถอด (Typhoon ASR) ทุก 60 วิ</li>
+        <li>จับหน้าจอ → OCR เมื่อจอเปลี่ยน (คุม rate)</li>
+        <li>เก็บจริงแล้ว <b>202MB/วัน</b> (.wav .jpg .md)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>❌ สิ่งที่ยังไม่มี (สมอง)</h3>
+      <ul>
+        <li>ไฟล์ .md คือปลายทาง — <b>ไม่มีอะไรอ่านต่อ</b></li>
+        <li>ไม่มีวิเคราะห์ / ค้นหา / memory / Ask-AI</li>
+        <li>ข้อมูลดิบรก: ASR เพี้ยน+ซ้ำ, OCR ติด UI noise</li>
+      </ul>
+    </div>
+  </div>
+  <p class="lead"><b>Obsidian + AI compile pipeline = สถานีที่ 4-6 ที่ขาด</b> (Analysis → Memory → Context) ในเส้นทางสู่ Digital Twin</p>
+</section>
+
+<!-- 3 บทเรียนวิจัย -->
+<section class="slide">
+  <h2>5 บทเรียนจากคนที่ทำจริง (ผลวิจัย)</h2>
+  <div class="grid2">
+    <div class="card"><h3><span class="num">1</span>ห้ามเก็บดิบเป็นของหลัก</h3>
+      <p>ผู้ใช้ Limitless/Plaud ทุกคนสรุปตรงกัน: transcript ดิบ = noise · ของมีค่าคือ<b>การตัดสินใจ งาน ไอเดีย</b>ที่ AI สกัด</p></div>
+    <div class="card"><h3><span class="num">2</span>แยก Raw / Processed</h3>
+      <p>ดิบเก็บแยก (ห้ามแก้) → AI "compile" เป็นโน้ตสะอาด · daily note มีแค่สรุป + ลิงก์</p></div>
+    <div class="card"><h3><span class="num">3</span>แพตเทิร์น "LLM Wiki"</h3>
+      <p>AI สร้าง<b>หน้า entity</b> (คน/โปรเจกต์/หัวข้อ) แล้วโยง [[ลิงก์]] โดยเทียบกับ index เดิม + <b>อ้างแหล่งทุกครั้ง</b></p></div>
+    <div class="card"><h3><span class="num">4</span>กับดักที่ทุกคนเจอ</h3>
+      <p>ลิงก์มั่ว → graph เป็น noise · tag ฟรีฟอร์ม → ระเบิด · ต้องมี <b>controlled vocab + lint + delta manifest</b></p></div>
+  </div>
+  <div class="warn" style="margin-top:18px"><b>5. ภาษาไทย = ดินแดนใหม่</b> — search ของ Obsidian อ่อนกับภาษาไม่เว้นวรรค ไม่มีใครทำ vault ไทยจาก lifelog มาก่อน → ต้องพึ่ง <b>embeddings (semantic)</b> เป็นหลัก</div>
+</section>
+
+<!-- 4 สถาปัตยกรรม -->
+<section class="slide">
+  <h2>สถาปัตยกรรมที่เสนอ</h2>
+  <div class="mono">[ Capture เดิม ]──►  /Raw  (ดิบ · ห้ามแก้)   audio-HH.md · screen-HH.md
+                      │
+        ┌─────────────▼──────────  AI COMPILE PIPELINE  ──────────────┐
+        │ ① delta     อ่านเฉพาะไฟล์ใหม่ (manifest)                      │
+        │ ② clean     ตัด UI-noise · รวมซ้ำ · ขัด ASR ไทย                │
+        │ ③ fuse      รวมเสียง+จอ "ตามเวลา" → event เดียว               │
+        │ ④ extract   คน/โปรเจกต์/หัวข้อ (เทียบ index เดิม) + สรุป         │
+        │ ⑤ write     daily note + entity pages + [[links]] + อ้างอิง     │
+        │ ⑥ lint      orphan · dead-link · ซ้ำ · ขัดแย้ง                  │
+        └─────────────┬───────────────────────────────────────────────┘
+                      ▼
+            Obsidian Vault (processed)
+                      ▼
+   Smart Connections (semantic) · Copilot (แชทถามทั้ง vault)</div>
+</section>
+
+<!-- 5 โครง vault -->
+<section class="slide">
+  <h2>โครง Vault + Metadata</h2>
+  <div class="grid2">
+    <div class="mono" style="font-size:12.5px">KEY-Vault/
+├─ Daily/2026-06-03.md     ← สรุปวัน+timeline
+├─ Entities/
+│  ├─ People/สมชาย.md
+│  ├─ Projects/KEY.md
+│  └─ Topics/OCR.md
+├─ Raw/…                   ← ดิบ (ลิงก์ถึง)
+├─ MOC/                    ← สร้างเมื่อเรื่องโต
+└─ _system/
+   ├─ tag-vocab.md         ← คำศัพท์ควบคุม
+   ├─ manifest.json        ← ไฟล์ไหนทำแล้ว
+   └─ prompts/</div>
+    <div>
+      <div class="mono" style="font-size:12.5px">--- frontmatter (daily) ---
+date: 2026-06-03
+type: daily
+people: ["[[สมชาย]]"]
+projects: ["[[KEY]]"]
+topics: ["[[OCR]]"]
+source: ["[[Raw/.../audio-10]]"]</div>
+      <p class="lead" style="margin-top:14px;font-size:14.5px">หลักจากฉันทามติชุมชน: โฟลเดอร์แบ่งตาม<b>ประเภท</b> ไม่ใช่หัวข้อ ·
+        หัวข้อใช้ [[ลิงก์]] · tag เฉพาะ status/type (ควบคุม) · MOC สร้างเมื่อโน้ตเรื่องนึง ~20 ใบ</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 กฎของ AI agent -->
+<section class="slide">
+  <h2>กฎเหล็กของ Compile Agent (กัน vault พัง)</h2>
+  <div class="grid2">
+    <div class="card"><h3>ต้องทำ</h3><ul>
+      <li>เลือก tag/entity จาก<b>ลิสต์ที่มีอยู่</b>เท่านั้น (ห้ามคิดเอง)</li>
+      <li>ทุก claim ใส่ <b>อ้างอิงไฟล์ดิบ</b> (provenance)</li>
+      <li>สรุปเป็น <b>first-person</b> ("ผมคุยกับ…") — ไม่งั้นอ่านแล้วแปลกแยก</li>
+      <li>เจอข้อมูลขัดกัน → ติดธง ⚑ ให้คนตัดสิน</li>
+    </ul></div>
+    <div class="card"><h3>ห้ามทำ</h3><ul>
+      <li>ห้ามลิงก์ทุกคำที่เจอ → graph เป็น noise</li>
+      <li>ห้ามลิงก์ไปโน้ตที่ไม่มีจริง (dead link)</li>
+      <li>ห้ามแก้/ลบไฟล์ Raw (immutable)</li>
+      <li>ห้ามเขียนทับโดยไม่ log</li>
+    </ul></div>
+  </div>
+  <p class="lead">+ รัน <b>lint</b> เป็นรอบ: หา orphan, dead link, entity ซ้ำ (สมชาย/Somchai), ความขัดแย้ง</p>
+</section>
+
+<!-- 7 plugin stack -->
+<section class="slide">
+  <h2>Plugin Stack (ของที่ชนะตลาดแล้ว)</h2>
+  <table>
+    <tr><th>Plugin</th><th>ยอดโหลด</th><th>ได้อะไร</th></tr>
+    <tr><td><b>Copilot for Obsidian</b></td><td>~1.44M</td><td>แชท RAG ถามทั้ง vault — "เมื่อเช้าคุยอะไรกับสมชาย" · ใส่ model อะไรก็ได้ (รวม local)</td></tr>
+    <tr><td><b>Smart Connections</b></td><td>~1.0M</td><td>embeddings ในเครื่อง (ฟรี ไม่ต้องมี key) → semantic search + related notes — <b>ตัวช่วยหลักของปัญหาภาษาไทย</b></td></tr>
+    <tr><td>Dataview</td><td>มาตรฐาน</td><td>query frontmatter เหมือน DB (ตาราง "เจอใครบ้างสัปดาห์นี้")</td></tr>
+  </table>
+  <p class="lead"><b>หลักการแบ่งงาน:</b> pipeline ของเรา (Typhoon/Claude) ทำหน้าที่ "เขียน" แบบควบคุมได้ · plugin ทำหน้าที่ "ค้น/คุย" — ไม่ปล่อยให้ plugin auto-link เอง</p>
+</section>
+
+<!-- 8 ความเสี่ยง -->
+<section class="slide">
+  <h2>ความเสี่ยง & วิธีรับมือ</h2>
+  <div class="grid2">
+    <div class="warn"><b>ไทย search อ่อนใน Obsidian</b><br>→ พึ่ง Smart Connections (semantic) + ใส่ keyword อังกฤษใน frontmatter ช่วยค้น</div>
+    <div class="warn"><b>คุณภาพ ASR/OCR ดิบต่ำ</b><br>→ ขั้น clean ใช้ LLM ขัดก่อนเสมอ · ถ้าดิบแย่เกิน สรุปจะมั่ว — ต้องวัดคุณภาพ clean ก่อนเชื่อ</div>
+    <div class="warn"><b>ค่าใช้จ่าย/rate LLM ตอน compile</b><br>→ ทำเป็น batch รายชั่วโมง/รายวัน ไม่ใช่ realtime · delta เท่านั้น</div>
+    <div class="warn"><b>Vault โตเร็ว (สื่อหนัก)</b><br>→ .wav/.jpg อยู่นอก vault หรือโฟลเดอร์ excluded · vault เก็บแต่ .md + ลิงก์</div>
+  </div>
+</section>
+
+<!-- 9 roadmap -->
+<section class="slide">
+  <h2>ขั้นตอนถัดไป (เสนอ)</h2>
+  <div class="card" style="margin-bottom:14px"><h3><span class="num">1</span>เคาะ 3 คำถามดีไซน์</h3>
+    <p>① ใครเป็นสมอง compile (pipeline เรา ✓ แนะนำ) · ② Obsidian เป็นปลายทางหลักไหม · ③ จัดการภาษาไทยแบบไหน</p></div>
+  <div class="card" style="margin-bottom:14px"><h3><span class="num">2</span>Spec ละเอียด</h3>
+    <p>โครง vault จริง + schema frontmatter + prompt ของ compile agent + รูปแบบ manifest</p></div>
+  <div class="card" style="margin-bottom:14px"><h3><span class="num">3</span>Prototype กับข้อมูลจริง 1 วัน</h3>
+    <p>เอา 202MB ของวันที่ 3 มิ.ย. compile เป็น vault ตัวอย่าง → เปิดดูจริง ตัดสินจากของจริง</p></div>
+  <div class="card"><h3><span class="num">4</span>ต่อเข้าระบบ</h3>
+    <p>pipeline รันอัตโนมัติ (batch) + ติดตั้ง Copilot/Smart Connections → ได้ "Ask-AI กับชีวิตตัวเอง"</p></div>
+</section>
+
+<!-- 10 ปิด -->
+<section class="slide">
+  <div class="kicker">สรุป</div>
+  <p class="big">เราเก็บข้อมูลเก่งแล้ว<br>ขั้นต่อไปคือทำให้มัน <u>"จำและเข้าใจ"</u> —<br>Obsidian + AI compile คือสะพานที่ถูกที่สุด เร็วที่สุด<br>และพิสูจน์มาแล้วจากคนทำจริง</p>
+  <div class="tagrow" style="margin-top:30px">
+    <span class="tag fill">เคาะ 3 คำถาม → เริ่ม Spec</span>
+  </div>
+  <div class="src">อ้างอิงหลัก: Karpathy LLM-Wiki · claude-obsidian (agricidaniel) · Limitless pendant real-world review (jock.pl) ·
+    Obsidian Forum: Links vs Tags / Properties · obsidianstats.com (Copilot 1.44M, Smart Connections 1.0M) · drew.tech voice-memo pipeline · LYT MOC</div>
+</section>
+
+<div class="hint">← → หรือคลิกครึ่งจอ</div>
+<div id="nav">
+  <button class="navbtn" id="prev">‹</button>
+  <div id="dots"></div>
+  <span id="pageno"></span>
+  <button class="navbtn" id="next">›</button>
+</div>
+
+<script>
+"use strict";
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+const dots=document.getElementById('dots');
+slides.forEach((_,i)=>{const d=document.createElement('span');d.className='dot';d.onclick=()=>go(i);dots.appendChild(d);});
+function go(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>s.classList.toggle('active',k===cur));
+  [...dots.children].forEach((d,k)=>d.classList.toggle('on',k===cur));
+  document.getElementById('pageno').textContent=(cur+1)+' / '+slides.length;
+}
+document.getElementById('prev').onclick=()=>go(cur-1);
+document.getElementById('next').onclick=()=>go(cur+1);
+window.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown')go(cur+1);
+  if(e.key==='ArrowLeft'||e.key==='PageUp')go(cur-1);
+  if(e.key==='Home')go(0); if(e.key==='End')go(slides.length-1);
+});
+document.body.addEventListener('click',e=>{
+  if(e.target.closest('#nav')||e.target.closest('a'))return;
+  (e.clientX>innerWidth/2)?go(cur+1):go(cur-1);
+});
+go(0);
+</script>
+</body>
+</html>

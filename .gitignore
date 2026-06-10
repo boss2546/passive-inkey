@@ -1,0 +1,18 @@
+# dependencies — npm install สร้างใหม่ได้เสมอ (243MB ไม่ต้องคอมมิท)
+typhoon-overlay/node_modules/
+.DS_Store
+usage-cost.json
+
+# ── ความลับ: ห้ามขึ้น git เด็ดขาด ──
+typhoon-overlay/config.js
+
+# ── ข้อมูลส่วนตัว (lifelog): เสียง/ภาพจอ/ข้อความถอด ──
+typhoon-overlay/recordings/
+typhoon-overlay/boss-voiceprint.npy
+
+# สคริปต์ล้างโปรเจ็ค (มีข้อความ pattern ของ key — ไม่ต้องขึ้น git)
+cleanup-project.command
+
+# รายงานที่มีข้อความถอดเสียงส่วนตัวปนอยู่ (เก็บในเครื่องเท่านั้น)
+รายงานผลการเทส-STT-และบรรณารักษ์.md
+รายงาน-คุณภาพ-STT-และการตัดสินใจอัพเกรด.html

@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>รายงานสรุประบบ — Typhoon Voice Overlay</title>
+<style>
+  :root{ --ink:#1d1d1f; --sub:#6e6e73; --line:#e5e5ea; --bg:#f5f5f7; --card:#fff;
+         --acc:#111; --code:#0b0b0c; font-synthesis:none; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","Sarabun","Noto Sans Thai",sans-serif;
+    color:var(--ink);background:var(--bg);line-height:1.65;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:900px;margin:0 auto;padding:48px 24px 90px}
+  header h1{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0 0 6px}
+  header .sub{color:var(--sub);font-size:15px}
+  .meta{margin-top:14px;font-size:12.5px;color:var(--sub);display:flex;gap:16px;flex-wrap:wrap}
+  .meta span{display:inline-flex;gap:6px;align-items:center}
+  h2{font-size:19px;font-weight:700;margin:42px 0 14px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+  h3{font-size:15px;font-weight:700;margin:22px 0 8px}
+  p,li{font-size:14.5px;color:#2b2b2f}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:14px 0;
+    box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  ul{margin:8px 0;padding-left:20px}
+  li{margin:5px 0}
+  code{background:#ececf0;border-radius:5px;padding:1.5px 6px;font-size:12.5px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .tag{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--ink);padding:3px 10px;border-radius:999px}
+
+  /* flow diagram */
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 2px}
+  .node{background:#fff;border:1.5px solid var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;font-weight:600;text-align:center}
+  .node small{display:block;font-weight:400;color:var(--sub);font-size:11px;margin-top:2px}
+  .node.alt{background:var(--ink);color:#fff}.node.alt small{color:#c8c8cc}
+  .arw{font-weight:800;color:var(--ink)}
+  .legend{font-size:12.5px;color:var(--sub);margin-top:6px}
+
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-weight:700;background:#fafafa}
+  td code{font-size:12px}
+  .tree{background:var(--code);color:#e8e8ed;border-radius:12px;padding:16px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.7;overflow:auto}
+  .tree .c{color:#9aa0a6}
+  .pill{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:2px 9px;color:var(--sub);margin:2px 4px 2px 0}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:720px){.two{grid-template-columns:1fr}}
+  .note{font-size:13px;background:#fff8e6;border:1px solid #f0e0a8;border-left:3px solid #d9a400;border-radius:10px;padding:10px 13px;margin-top:12px}
+  .ok{background:#eefaf0;border-color:#bfe6c8;border-left-color:#1f9d3a}
+  .foot{margin-top:40px;color:var(--sub);font-size:12.5px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="tag">รายงานสรุประบบ</span>
+    <h1 style="margin-top:12px">Typhoon Voice Overlay</h1>
+    <div class="sub">แอป desktop จับเสียง + จับหน้าจอต่อเนื่อง → ถอดเป็นข้อความด้วย Typhoon ASR &amp; OCR</div>
+    <div class="meta">
+      <span>📅 อัปเดต: 3 มิ.ย. 2026</span>
+      <span>⚙️ Electron 31 · Node 20</span>
+      <span>☁️ Typhoon API (ASR + OCR)</span>
+    </div>
+  </header>
+
+  <!-- ภาพรวม -->
+  <h2>1. ภาพรวมระบบ</h2>
+  <div class="card">
+    <p>แอปหน้าต่างเดียว โปร่งใส ลอยมุมล่างขวาของจอ ทำงานเบื้องหลัง คอย <b>บันทึก 2 ช่องทางพร้อมกัน</b>:</p>
+    <ul>
+      <li><b>🎙️ เสียง</b> — อัดไมโครโฟนต่อเนื่อง ส่งถอดเป็นข้อความทุก 1 นาที (เผื่อ overlap ไม่ให้บริบทขาด) แล้วรวมเป็นเรื่องเดียว</li>
+      <li><b>🖥️ หน้าจอ</b> — จับภาพหน้าจอ เมื่อจอเปลี่ยนถึงส่ง OCR อ่านข้อความบนจอ (ปรับความถี่อัตโนมัติ + คุมไม่ให้ชน rate limit)</li>
+    </ul>
+    <p>ผลลัพธ์ทั้งหมดเก็บลงเครื่องเป็นไฟล์จริง (เสียง/ภาพ) + ไฟล์ข้อความถอด (.md) จัดเก็บเป็นรายวัน → รายชั่วโมง</p>
+    <p style="margin-bottom:0"><b>ปรัชญาดีไซน์:</b> มินิมอลแบบ Apple · ขาว-ดำล้วน · โปร่งใสไม่บังงาน · ไม่มีหน้าตั้งค่า (ตั้งค่าในโค้ด) · เริ่มเองตอนเปิดเครื่อง</p>
+  </div>
+
+  <!-- สถาปัตยกรรม -->
+  <h2>2. สถาปัตยกรรม (2 Process)</h2>
+  <div class="card">
+    <p>ใช้โครง Electron แยกหน้าที่ชัดเจน เพื่อความปลอดภัยและ<b>เลี่ยงปัญหา CORS</b>:</p>
+    <div class="two">
+      <div>
+        <h3>🖼️ Renderer (หน้าจอ UI)</h3>
+        <ul>
+          <li><code>widget.html</code> — วิดเจ็ต + อัดเสียง (Web Audio) + chunk + merge</li>
+          <li><code>prompt.html</code> — หน้าจอเต็มถามก่อนเริ่ม</li>
+          <li>เข้าถึงไมโครโฟนผ่านเบราว์เซอร์เอนจิน</li>
+        </ul>
+      </div>
+      <div>
+        <h3>🧠 Main (Node เบื้องหลัง)</h3>
+        <ul>
+          <li><code>main.js</code> — สร้างหน้าต่าง, จับหน้าจอ (desktopCapturer)</li>
+          <li>เรียก Typhoon API (ASR + OCR) — ทำใน Node <b>จึงไม่ติด CORS</b></li>
+          <li>เขียนไฟล์ลงดิสก์, autostart, จับ sleep/wake</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin-bottom:0">ทั้งสองคุยกันผ่าน <code>preload.js</code> (contextBridge — สะพาน IPC ที่ปลอดภัย)</p>
+  </div>
+
+  <!-- pipeline เสียง -->
+  <h2>3. กระบวนการเสียง (ASR)</h2>
+  <div class="card">
+    <div class="flow">
+      <div class="node">🎤 ไมค์<small>Web Audio</small></div><span class="arw">→</span>
+      <div class="node">16kHz mono<small>downsample</small></div><span class="arw">→</span>
+      <div class="node">RollingBuffer<small>เก็บ PCM</small></div><span class="arw">→</span>
+      <div class="node">ตัดทุก 60s<small>+ ย้อน 15s</small></div><span class="arw">→</span>
+      <div class="node">WAV</div><span class="arw">→</span>
+      <div class="node alt">Typhoon ASR<small>API</small></div><span class="arw">→</span>
+      <div class="node">merge ตัดซ้ำ<small>suffix-prefix</small></div><span class="arw">→</span>
+      <div class="node">📝 audio-HH.md</div>
+    </div>
+    <div class="legend">หัวใจคือ <b>overlap 15 วิ</b> ระหว่างหน้าต่าง แล้วตอนรวมข้อความตัดส่วนทับซ้อนตรงรอยต่อออก → เรื่องต่อเนื่อง ไม่ขาด ไม่ซ้ำ</div>
+    <h3>รายละเอียด</h3>
+    <ul>
+      <li>โมเดล <code>typhoon-asr-realtime</code> · endpoint <code>/v1/audio/transcriptions</code> (OpenAI-compatible)</li>
+      <li>หน้าต่างเสียงยาว ~75 วิ (60 + overlap 15) ขยับทีละ 60 วิ → ทุกคู่ทับกัน 15 วิ</li>
+      <li>การรวม (merge) ใช้การจับ "ท้ายข้อความเดิม = หัวข้อความใหม่" แล้วตัดส่วนซ้ำ (เทียบทั้งแบบตรงตัวและแบบตัดวรรค)</li>
+      <li>วิดเจ็ตโชว์ 5 บรรทัดล่าสุด · เขียนเฉพาะข้อความใหม่ต่อท้ายไฟล์รายชั่วโมง</li>
+    </ul>
+  </div>
+
+  <!-- pipeline จอ -->
+  <h2>4. กระบวนการหน้าจอ (OCR แบบไดนามิก)</h2>
+  <div class="card">
+    <div class="flow">
+      <div class="node">🖥️ จับจอ<small>ทุก 3 วิ</small></div><span class="arw">→</span>
+      <div class="node">ลายเซ็น 32×32<small>เทา</small></div><span class="arw">→</span>
+      <div class="node">เทียบความต่าง<small>กับภาพที่ OCR ล่าสุด</small></div><span class="arw">→</span>
+      <div class="node alt">เปลี่ยนพอ?<small>+ คุม rate</small></div><span class="arw">→</span>
+      <div class="node alt">Typhoon OCR<small>API</small></div><span class="arw">→</span>
+      <div class="node">🖼️ jpg + screen-HH.md</div>
+    </div>
+    <div class="legend">จอนิ่ง = แทบไม่ส่ง OCR · จอเปลี่ยนเยอะ = ส่งถี่ขึ้นเอง → <b>ปรับตามหน้างานอัตโนมัติ</b> แต่ไม่เกินเพดาน API</div>
+    <h3>รายละเอียด</h3>
+    <ul>
+      <li>โมเดล <code>typhoon-ocr</code> (v1.5) · endpoint <code>/v1/chat/completions</code> (แนบรูป base64) · คืน Markdown</li>
+      <li>จับภาพในเครื่องทุก 3 วิ (ฟรี) → ย่อด้านยาวสุด 1800px → ทำลายเซ็นภาพเล็กเทียบความต่าง</li>
+      <li><b>ส่ง OCR เฉพาะเมื่อ:</b> จอเปลี่ยน ≥ เกณฑ์ (8/255) หรือนิ่งครบ 120 วิ (heartbeat)</li>
+      <li><b>ตัวคุม rate limit:</b> ไม่เกิน 18 ครั้ง/นาที (API จริงจำกัด 20/นาที — เผื่อ safety)</li>
+      <li>ต้องการสิทธิ์ <b>Screen Recording</b> บน macOS</li>
+    </ul>
+  </div>
+
+  <!-- storage -->
+  <h2>5. โครงสร้างการเก็บข้อมูล</h2>
+  <div class="card">
+    <p>เก็บลงเครื่อง จัดเป็น <b>รายวัน → รายชั่วโมง</b> เหมือนกันทั้งไฟล์จริงและข้อความถอด · แยกเสียงกับจอชัดเจน:</p>
+    <div class="tree">recordings/
+└─ 2026-06-03/                  <span class="c"># แยกตามวัน</span>
+   ├─ audio/14/14-05-32.wav     <span class="c"># ไฟล์เสียงจริง (ย่อยตามชั่วโมง)</span>
+   ├─ screen/14/14-05-30.jpg    <span class="c"># ภาพหน้าจอจริง (ย่อยตามชั่วโมง)</span>
+   ├─ audio-14.md               <span class="c"># ถอดเสียง ชั่วโมง 14</span>
+   ├─ screen-14.md              <span class="c"># OCR หน้าจอ ชั่วโมง 14 (มี timestamp)</span>
+   ├─ audio-15.md  screen-15.md <span class="c"># ชั่วโมงถัดไป → ไฟล์ใหม่อัตโนมัติ</span>
+   └─ ...</div>
+    <div class="note ok" style="margin-top:14px">✔️ แยก <b>ไฟล์จริง (wav/jpg)</b> ออกจาก <b>ข้อความถอด (.md)</b> ชัดเจน · ทั้งคู่อ้างอิงเวลาเดียวกัน จับคู่กันได้</div>
+  </div>
+
+  <!-- UI/UX -->
+  <h2>6. ดีไซน์ UI/UX</h2>
+  <div class="card">
+    <div class="two">
+      <div>
+        <h3>หน้าจอเต็ม (ตอนเริ่ม)</h3>
+        <ul>
+          <li>เด้งตอน <b>เปิดเครื่อง</b> และ <b>ตื่นจากสลีป</b></li>
+          <li>ดำโปร่งแสง · ตัวอักษรขาวล้วน · ไม่มีอีโมจิ</li>
+          <li><b>แตะที่ไหนก็ได้</b> = เริ่มทั้งเสียง+จอ · ปุ่ม "ไม่ใช้ตอนนี้" = ปิด</li>
+        </ul>
+      </div>
+      <div>
+        <h3>วิดเจ็ต (มุมล่างขวา)</h3>
+        <ul>
+          <li>กระจกขาวโปร่ง · ลากย้ายได้ · 2 โหมด (ขยาย / ย่อเป็น pill "ผู้ช่วย")</li>
+          <li>จุดสถานะ: ทึบ = อัด, กลวง = หยุด</li>
+          <li>ปุ่ม: 🎙️ เสียง · 🖥️ จอ · 📁 เปิดไฟล์ · ⌄ ย่อ · คลิกขวา = ออก</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin:14px 0 0"><b>หลักดีไซน์:</b>
+      <span class="pill">ขาว-ดำล้วน</span><span class="pill">โปร่งใสทั้งหมด</span><span class="pill">ไม่มีอนิเมชั่น</span>
+      <span class="pill">ไม่บังงานอื่น</span><span class="pill">มินิมอล Apple</span><span class="pill">ปุ่มน้อย</span></p>
+  </div>
+
+  <!-- behavior + config -->
+  <h2>7. พฤติกรรมระบบ &amp; การตั้งค่า</h2>
+  <div class="card">
+    <table>
+      <tr><th>เรื่อง</th><th>ค่า/พฤติกรรมปัจจุบัน</th></tr>
+      <tr><td>เริ่มเองตอนเปิดเครื่อง</td><td><code>openAtLogin = true</code></td></tr>
+      <tr><td>ตื่นจากสลีป/ปลดล็อก</td><td>เด้งหน้าจอเต็มอีกครั้ง (<code>powerMonitor</code>)</td></tr>
+      <tr><td>รอบถอดเสียง</td><td>ทุก 60 วิ · overlap 15 วิ</td></tr>
+      <tr><td>รอบเช็คหน้าจอ</td><td>ทุก 3 วิ · OCR เมื่อเปลี่ยน · ≤18/นาที</td></tr>
+      <tr><td>การตั้งค่า</td><td>แก้ในบล็อก <code>CONFIG</code> ใน <code>main.js</code> (ไม่มี UI)</td></tr>
+      <tr><td>API key</td><td>ฝังใน <code>CONFIG.apiKey</code></td></tr>
+      <tr><td>Log การทำงาน</td><td>พิมพ์สดใน Terminal ทุกขั้นตอน (▶️ ✂️ 🎧 ✅ 🖼️ ...)</td></tr>
+    </table>
+  </div>
+
+  <!-- ไฟล์ -->
+  <h2>8. ไฟล์ในโปรเจกต์</h2>
+  <div class="card">
+    <table>
+      <tr><th>ไฟล์</th><th>หน้าที่</th></tr>
+      <tr><td><code>main.js</code></td><td>หัวใจ — 2 หน้าต่าง, จับหน้าจอ, เรียก ASR/OCR API, เขียนไฟล์, autostart, CONFIG</td></tr>
+      <tr><td><code>preload.js</code></td><td>สะพาน IPC ปลอดภัย (contextBridge)</td></tr>
+      <tr><td><code>widget.html</code></td><td>UI วิดเจ็ต + อัดเสียง/chunk/merge ฝั่ง renderer</td></tr>
+      <tr><td><code>prompt.html</code></td><td>หน้าจอเต็มถามก่อนเริ่ม</td></tr>
+      <tr><td><code>test-api.js</code></td><td>สคริปต์ทดสอบ API จริง (ASR + OCR)</td></tr>
+      <tr><td><code>README.md</code></td><td>คู่มือใช้งาน + โครงไฟล์</td></tr>
+    </table>
+  </div>
+
+  <!-- สถานะ + ต่อยอด -->
+  <h2>9. สถานะปัจจุบัน &amp; สิ่งที่ต่อยอดได้</h2>
+  <div class="card">
+    <h3>✅ ทำได้แล้ว (เทสหลังบ้านผ่าน 21/21)</h3>
+    <p>อัดเสียง+ถอด · จับจอ+OCR แบบไดนามิก · merge ตัดซ้ำ · คุม rate limit · เก็บไฟล์รายวัน/ชั่วโมง · เลี่ยง CORS · autostart · UI โปร่งใสมินิมอล</p>
+    <h3 style="margin-top:16px">🔜 ต่อยอด (อ้างอิงจากที่ถอดเทคนิค Limitless มา)</h3>
+    <ul>
+      <li><b>เก็บเสียงเป็น Opus</b> แทน WAV → ประหยัดพื้นที่ 4-10 เท่า</li>
+      <li><b>Ask AI</b> — ถามความทรงจำตัวเอง (Typhoon LLM + tool calling ค้นไฟล์ .md)</li>
+      <li><b>Semantic search</b> ด้วย embeddings · <b>สรุปรายวัน</b> อัตโนมัติ · <b>แยกผู้พูด</b> (diarization)</li>
+    </ul>
+    <div class="note">หมายเหตุตามจริง: การเรียก API จริง (ASR/OCR) ทดสอบผ่านสคริปต์ <code>test-api.js</code> บนเครื่องผู้ใช้ — ส่วน logic เบื้องหลังทั้งหมดผ่านการทดสอบในแซนด์บ็อกซ์แล้ว</div>
+  </div>
+
+  <div class="foot">Typhoon Voice Overlay · รายงานสรุปการทำงานและดีไซน์ · สร้างจากโค้ดจริงของโปรเจกต์</div>
+</div>
+</body>
+</html>

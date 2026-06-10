@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>เทียบโมเดลถอดเสียง 13 ตัว — KEY</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --ink:#0a0a0b; --mut:#5f5f66; --line:#e4e4e7; --bg:#fafafa; --card:#fff; --bad:#9a1414; }
+  body { font-family:'IBM Plex Sans Thai',system-ui,sans-serif; color:var(--ink); background:var(--bg); line-height:1.62; -webkit-font-smoothing:antialiased; padding:48px 20px; }
+  .wrap { max-width:960px; margin:0 auto; }
+  header { border-bottom:2px solid var(--ink); padding-bottom:24px; }
+  .tag { font:500 11px/1 'IBM Plex Mono',monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--mut); }
+  h1 { font-size:30px; font-weight:700; letter-spacing:-.02em; margin:12px 0 6px; }
+  .sub { color:var(--mut); font-size:15px; }
+  .verdict { background:var(--ink); color:#fff; border-radius:16px; padding:26px 28px; margin:32px 0; }
+  .verdict .tag { color:#a9a9b2; }
+  .verdict h2 { font-size:22px; font-weight:600; margin:8px 0 10px; letter-spacing:-.01em; }
+  .verdict p { font-size:15px; color:#e6e6ea; margin:6px 0; }
+  .verdict b { color:#fff; }
+  section { margin:42px 0; }
+  h2.sec { font-size:13px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--mut); padding-bottom:10px; border-bottom:1px solid var(--line); margin-bottom:20px; }
+  h3 { font-size:18px; font-weight:600; margin:24px 0 8px; letter-spacing:-.01em; }
+  p { margin:10px 0; font-size:15px; }
+  .mut { color:var(--mut); }
+  table { width:100%; border-collapse:collapse; margin:18px 0; font-size:13.5px; background:var(--card); border:1px solid var(--line); border-radius:13px; overflow:hidden; }
+  th { text-align:left; font-weight:600; font-size:11.5px; text-transform:uppercase; letter-spacing:.03em; color:var(--mut); padding:12px 13px; border-bottom:1px solid var(--line); background:#f4f4f5; }
+  td { padding:12px 13px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  .win { background:#f0fff4; }
+  .win td:first-child { box-shadow:inset 3px 0 0 var(--ink); }
+  .pill { display:inline-block; font:600 11px/1 'IBM Plex Mono',monospace; padding:4px 8px; border-radius:20px; white-space:nowrap; }
+  .pill.g { background:var(--ink); color:#fff; }
+  .pill.o { border:1px solid var(--ink); color:var(--ink); }
+  .pill.b { background:#fbeaea; color:var(--bad); border:1px solid #e9c4c4; }
+  .score { font:700 13px 'IBM Plex Mono',monospace; }
+  .quote { background:var(--card); border-left:3px solid var(--ink); border-radius:0 10px 10px 0; padding:11px 15px; margin:9px 0; font-size:13.5px; }
+  .quote.bad { border-left-color:var(--bad); }
+  .quote .who { font:500 11px/1 'IBM Plex Mono',monospace; color:var(--mut); display:block; margin-bottom:5px; }
+  mark { background:#ffe9a8; padding:0 2px; border-radius:3px; }
+  .rec { border:1.5px solid var(--ink); border-radius:14px; padding:18px 22px; margin:14px 0; }
+  .rec h3 { margin-top:0; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .rec .star { font:700 11px 'IBM Plex Mono',monospace; background:var(--ink); color:#fff; padding:4px 8px; border-radius:6px; }
+  code { font-family:'IBM Plex Mono',monospace; font-size:12.5px; background:#f0f0f2; padding:2px 6px; border-radius:5px; }
+  footer { margin-top:48px; padding-top:20px; border-top:1px solid var(--line); color:var(--mut); font-size:13px; }
+  @media (max-width:680px){ table{font-size:12px;} th,td{padding:9px 8px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="tag">KEY — Lifelog Capture · รายงานเทียบโมเดล</span>
+    <h1>เทียบโมเดลถอดเสียง 13 ตัว — เลือกตัวไหนดี?</h1>
+    <p class="sub">เทสจริง 9 มิ.ย. 2026 · ไฟล์เสียงผู้ใช้ 2 ไฟล์เบนช์มาร์ก (ไกลไมค์โหด + บทสนทนา) · ตัววัด: ศัพท์เทคนิค 8 คำ + ความสะอาดของข้อความ</p>
+  </header>
+
+  <div class="verdict">
+    <span class="tag">บทสรุปตัดสินใจ</span>
+    <h2>🏆 Gemini 3 Flash Preview ชนะขาด — แต่ของฟรีปัจจุบันก็ยังดี</h2>
+    <p><b>Gemini 3 Flash Preview</b> ถอดได้ครบ <b>8/8 ศัพท์</b> สะอาดสุด จับชื่อ "พี่ปุ้ย" + "developer/software" จากบริบทได้ — คุณภาพเทียบชั้นถอดมือ</p>
+    <p>พวก <b>ASR เฉพาะทาง (Whisper / MAI / Voxtral)</b> พังกับภาษาไทยเกือบหมด — บางตัวแปลเป็นอังกฤษ/จีน/เวียดนามเลย · <b>Gemini 2.5 Pro</b> พ่น "ความคิด" แทนคำถอด (ใช้ไม่ได้ในโหมดนี้)</p>
+    <p>คำแนะนำ: <b>โหมดสด</b> คงไว้ Flash-Lite+Apple (ฟรี) · <b>pipeline กลางคืน</b> อัปเป็น <b>Gemini 3 Flash</b> เพื่อคุณภาพสูงสุด</p>
+  </div>
+
+  <section>
+    <h2 class="sec">1 · ตารางรวม — โมเดลที่ถอดไทยได้ (เรียงดีสุด→แย่สุด)</h2>
+    <p class="mut">กลุ่ม "Chat" ผ่าน pipeline เต็ม (Apple draft + บริบท + ตัดชิ้น) · กลุ่ม "ASR" ยิงทั้งไฟล์ตรง ไม่มีบริบท</p>
+    <table>
+      <tr><th>โมเดล</th><th>กลุ่ม</th><th>ศัพท์ 8 คำ</th><th>คุณภาพไทย</th><th>เร็ว</th><th>ราคา*</th></tr>
+      <tr class="win"><td><b>Gemini 3 Flash Preview</b></td><td>Chat</td><td><span class="score">8/8</span></td><td><span class="pill g">สะอาดสุด</span> จับ พี่ปุ้ย/developer</td><td>ดี</td><td>฿0.07</td></tr>
+      <tr><td><b>Gemini 2.5 Flash-Lite</b> <span class="mut">(ใช้อยู่)</span></td><td>Chat</td><td><span class="score">7-8/8</span></td><td><span class="pill o">ดีมาก</span> + Apple ช่วย</td><td>ดี</td><td><b>ฟรี</b></td></tr>
+      <tr><td><b>GPT Audio Mini</b></td><td>Chat</td><td><span class="score">7/8</span></td><td><span class="pill o">ดี</span> เพี้ยนเล็กน้อย</td><td>ดี</td><td>฿0.16</td></tr>
+      <tr><td>Chirp 3 (Google)</td><td>ASR</td><td><span class="score">6/8</span></td><td>อ่านได้ แต่ <b>ช้า 17s + ล่มไฟล์ 2</b></td><td>ช้ามาก</td><td>฿0.58</td></tr>
+      <tr><td>GPT-4o Transcribe</td><td>ASR</td><td><span class="score">0/8</span></td><td>เพี้ยน (ไม่มีบริบทช่วย)</td><td>ดี</td><td>฿0.12</td></tr>
+      <tr><td>GPT-4o Mini Transcribe</td><td>ASR</td><td><span class="score">1/8</span></td><td>เพี้ยน</td><td>ดี</td><td>฿0.06</td></tr>
+      <tr><td>Whisper Large V3 Turbo</td><td>ASR</td><td><span class="score">0/8</span></td><td>เละ · ไฟล์ 2 <b>แปลเป็นอังกฤษ</b></td><td>เร็วสุด</td><td>฿0.02</td></tr>
+      <tr><td>Whisper Large V3</td><td>ASR</td><td>—</td><td>ไม่เสถียร (ล่มไฟล์ 1)</td><td>ช้า</td><td>฿0.08</td></tr>
+    </table>
+    <p class="mut" style="font-size:13px">* ราคาต่อการเทส 2 ไฟล์ (~2.2 นาทีเสียง) · Flash-Lite ฿0 เพราะอยู่ในโควต้าฟรี/Apple ในเครื่อง</p>
+  </section>
+
+  <section>
+    <h2 class="sec">2 · กลุ่มที่ "พังกับไทย" — บทเรียนสำคัญ</h2>
+    <table>
+      <tr><th>โมเดล</th><th>อาการ</th></tr>
+      <tr><td><b>MAI Transcribe</b> (Azure)</td><td><span class="pill b">พัง</span> ถอดไทยออกมาเป็น <b>อังกฤษ + จีน/กวางตุ้ง</b> ("请不吝点赞订阅...") — ไม่รองรับไทยจริง</td></tr>
+      <tr><td><b>Voxtral</b> (Mistral mini)</td><td><span class="pill b">พัง</span> วนซ้ำ <b>ภาษาเวียดนาม</b> ("Bạn có bao nhớ?" ×50) · ช้า 65 วินาที</td></tr>
+      <tr><td><b>Voxtral Small 24B</b></td><td><span class="pill b">อ่อน</span> แปลไทยเป็นไทยทางการผิดความ ("ต้องทำตามกฎหมาย") · ลูป/timestamp 33%</td></tr>
+      <tr><td><b>Gemini 2.5 Pro</b></td><td><span class="pill b">พ่นความคิด</span> ออกมาเป็น "<i>** Final Transcription Construction:**</i>", "<i>I'm now reviewing...</i>" แทนคำถอด — โหมด thinking รั่ว (ต้องปิด thinking ถึงใช้ได้) · แพงสุด ฿1.27</td></tr>
+    </table>
+    <p><b>ข้อสรุปเชิงลึก:</b> ASR เฉพาะทางที่ฝึกหลายภาษามักทิ้งไทย หรือเดาภาษาผิด · โมเดล <b>chat multimodal ที่เข้าใจบริบท</b> (Gemini, GPT Audio) เหนือกว่าชัด เพราะเรา "ป้อนภาพรวม + ร่าง Apple" ช่วยมันได้</p>
+  </section>
+
+  <section>
+    <h2 class="sec">3 · ผลจริงไฟล์โหด 10-36-37 (ไกลไมค์ · เคยได้ 0/8)</h2>
+
+    <div class="quote"><span class="who">🏆 Gemini 3 Flash Preview · 8/8</span>
+      "...ดูแลเรื่องการเอา product ไป <mark>onboarding</mark> ก็คือ <mark>deploy</mark> งานขึ้นไปบน <mark>hosting</mark> แล้วก็ดูเรื่อง <mark>security</mark>... จ้าง <mark>outsource</mark> ทั้งหมด... <mark>พี่ปุ้ย</mark>เขาก็เลยอยากให้ผมเข้ามาช่วย... ปีนี้เราจะมีการทำ <mark>audit</mark> ระบบ... เวอร์ชันที่ <mark>requirement</mark> น้อย... <mark>developer</mark> ที่จ้าง outsource มา..."</div>
+
+    <div class="quote"><span class="who">GPT Audio Mini · 7/8</span>
+      "...เอา product ไป <mark>onboarding</mark> คือ <mark>deploy</mark> งานขึ้นไป <mark>hosting</mark>... <mark>security</mark>... จ้าง <mark>outsource</mark>... ออก <mark>audit</mark>... เวอร์ชันที่ <mark>requirement</mark> น้อย" <span class="mut">(เพี้ยนนิดหน่อย "พาออก product", "คนซัดเลย")</span></div>
+
+    <div class="quote"><span class="who">Chirp 3 (ASR ไม่มีบริบท) · 6/8</span>
+      "...เอา Product ไป <mark>On-Premise</mark> ก็คือ <mark>Deploy</mark>... <mark>Hosting</mark>... <mark>Security</mark>... ทีม <mark>Tech</mark>... จ้าง <mark>Outsource</mark>" <span class="mut">(พลาด onboarding→"On-Premise", audit, requirement)</span></div>
+
+    <div class="quote bad"><span class="who">Whisper Turbo · 0/8 — เทียบให้เห็นว่า ASR เพียว ๆ เละแค่ไหน</span>
+      "...เอาโปรดัติไปอันมอดิง อันคือ ดีปลอยงาน ขึ้นไปโทสติง แล้วดูเรื่องสุขวิดีของระบบ... ทีมทิกคนเดียว... จ้างออสอสทั้งหมด"</div>
+  </section>
+
+  <section>
+    <h2 class="sec">4 · คำแนะนำ — แยกตามหน้าที่</h2>
+
+    <div class="rec">
+      <h3><span class="star">โหมดสด</span> Gemini 2.5 Flash-Lite + Apple <span class="pill o">คงไว้</span></h3>
+      <p>ฟรี (โควต้า 1,000/วัน + Apple ในเครื่อง) · 7-8/8 · ตัวกรองหลอน/เงียบทำงานดี · เร็วพอสำหรับเรียลไทม์ · ไม่ต้องเปลี่ยน</p>
+    </div>
+
+    <div class="rec">
+      <h3><span class="star">กลางคืน</span> Gemini 3 Flash Preview <span class="pill g">อัปเกรด</span></h3>
+      <p>คุณภาพสูงสุด 8/8 สะอาดเทียบถอดมือ · เหมาะถอดซ้ำทั้งวันรอบเดียวเพื่อเข้าคลังความจำ (Obsidian) · ยิงน้อยครั้ง ค่าใช้จ่ายต่ำ (~฿0.05/นาทีเสียง) · ใช้บริบทเต็มวันได้</p>
+    </div>
+
+    <div class="rec">
+      <h3><span class="star">ตัวสำรองจ่าย</span> GPT Audio Mini <span class="pill o">เก็บไว้</span></h3>
+      <p>ถ้าวัน Gemini มีปัญหา/โควต้าหมด — GPT Audio Mini เป็นตัวสำรองที่ถอดไทยดี (7/8) ราคากลาง ๆ</p>
+    </div>
+
+    <div class="rec">
+      <h3><span class="star">หลีกเลี่ยง</span> Whisper · MAI · Voxtral · Chirp <span class="pill b">ไม่เอา</span></h3>
+      <p>ASR เฉพาะทางพังกับไทยสนทนา (เพี้ยน/แปลผิดภาษา/ช้า/ล่ม) และ <b>ใส่บริบทไม่ได้</b> — ไม่เหมาะกับงานเรา</p>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec">5 · สรุปตัวเลขที่วัดได้</h2>
+    <table>
+      <tr><th>มิติ</th><th>ผู้ชนะ</th><th>หมายเหตุ</th></tr>
+      <tr><td>คุณภาพไทย+ศัพท์</td><td>Gemini 3 Flash</td><td>8/8 · สะอาดสุด · จับ entity จากบริบท</td></tr>
+      <tr><td>คุ้มสุด (ฟรี)</td><td>Flash-Lite + Apple</td><td>7-8/8 · ฿0 · ใช้อยู่</td></tr>
+      <tr><td>เร็วสุด</td><td>Whisper Turbo</td><td>0.9-1.3s · แต่คุณภาพเละ — เร็วไม่มีประโยชน์</td></tr>
+      <tr><td>แพงสุด/แย่สุด</td><td>Gemini 2.5 Pro</td><td>฿1.27 · พ่นความคิดแทนคำถอด</td></tr>
+    </table>
+  </section>
+
+  <footer>
+    ทุกตัวเลขมาจากการเทสจริงด้วย <code>test-tune.js</code> (chat) และ <code>test-asr.js</code> (ASR) บนเครื่องผู้ใช้ 9 มิ.ย. 2026 · ไฟล์เบนช์มาร์ก 10-36-37 (ไกลไมค์) + 13-57-25 (บทสนทนา)<br>
+    ราคา/โควต้า Gemini อ้างอิง OpenRouter + Google (มิ.ย. 2026) — preview model อาจเปลี่ยนได้
+  </footer>
+
+</div>
+</body>
+</html>

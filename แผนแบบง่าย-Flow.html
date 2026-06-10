@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>แผน KEY × Obsidian — ฉบับเข้าใจง่าย</title>
+<style>
+  :root{ --ink:#141417; --sub:#82828a; --line:#e7e7eb; --bg:#f7f7f9; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI","Sarabun","Noto Sans Thai",sans-serif;
+    background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;line-height:1.6}
+  .wrap{max-width:680px;margin:0 auto;padding:60px 22px 100px}
+
+  header{text-align:center;margin-bottom:50px}
+  header .emo{font-size:54px}
+  h1{font-size:clamp(26px,5vw,36px);font-weight:700;letter-spacing:-.02em;margin:14px 0 10px}
+  header p{color:var(--sub);font-size:16px;max-width:32em;margin:0 auto}
+
+  /* step card */
+  .step{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px 26px;
+    box-shadow:0 1px 3px rgba(0,0,0,.05);position:relative}
+  .step .emo{font-size:44px;line-height:1}
+  .step h2{font-size:21px;font-weight:700;margin:12px 0 8px;letter-spacing:-.01em}
+  .step p{font-size:16px;color:#3a3a40}
+  .chip{display:inline-block;margin-top:14px;background:var(--ink);color:#fff;border-radius:999px;
+    padding:6px 14px;font-size:12.5px;font-weight:600}
+  .chip.gray{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}
+  .status{position:absolute;top:20px;right:22px;font-size:12px;font-weight:700;border-radius:999px;padding:4px 12px}
+  .have{background:#141417;color:#fff}
+  .now{background:#fff;border:1.5px dashed #141417}
+  .todo{background:#ececf0;color:#55555c}
+
+  /* arrow */
+  .arrow{display:flex;flex-direction:column;align-items:center;margin:6px 0;color:#b9b9c0}
+  .arrow svg{width:26px;height:34px}
+  .arrow .lbl{font-size:12.5px;color:var(--sub);margin:2px 0 4px}
+  .break{margin:36px 0 28px;text-align:center}
+  .break .line{height:2px;background:var(--ink);border-radius:2px;margin-bottom:-15px}
+  .break span{position:relative;background:var(--bg);padding:0 16px;font-weight:700;font-size:15px}
+
+  /* rules */
+  .rules{background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px;margin-top:46px}
+  .rules h2{font-size:20px;font-weight:700;margin-bottom:14px}
+  .rule{display:flex;gap:14px;align-items:flex-start;margin:14px 0}
+  .rule .e{font-size:26px}
+  .rule b{display:block;font-size:15.5px}
+  .rule span{font-size:13.5px;color:var(--sub)}
+  .rule .chip{margin-top:6px;font-size:11px;padding:3px 10px}
+
+  .final{margin-top:46px;text-align:center;background:var(--ink);color:#fff;border-radius:22px;padding:34px 26px}
+  .final .emo{font-size:40px}
+  .final p{font-size:clamp(17px,2.6vw,21px);font-weight:600;line-height:1.6;margin-top:12px}
+  .final small{display:block;margin-top:12px;color:#b9b9c0;font-weight:400;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="emo">📚</div>
+    <h1>แผนของเรา เล่าแบบง่ายที่สุด</h1>
+    <p>นึกภาพว่าเรากำลังสร้าง <b>"ห้องสมุดชีวิตของคุณ"</b> ที่มีบรรณารักษ์ AI คอยจัดให้
+       — เลื่อนอ่านทีละขั้นตามลูกศรได้เลย</p>
+  </header>
+
+  <!-- 1 -->
+  <div class="step">
+    <span class="status have">✅ มีแล้ว</span>
+    <div class="emo">👀👂</div>
+    <h2>1. มีผู้ช่วยนั่งข้างๆ คุณทั้งวัน</h2>
+    <p>เขาคอย<b>ฟังเสียง</b>ที่คุณพูด และ<b>มองจอ</b>ที่คุณทำงาน ไม่หลับไม่นอน</p>
+    <span class="chip">เทคนิค: Capture Layer — ไมค์ + จับภาพหน้าจอทุก 3 วิ</span>
+  </div>
+
+  <div class="arrow"><svg viewBox="0 0 24 32" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v24M5 20l7 7 7-7"/></svg></div>
+
+  <!-- 2 -->
+  <div class="step">
+    <span class="status have">✅ มีแล้ว</span>
+    <div class="emo">✍️</div>
+    <h2>2. ผู้ช่วยจดทุกอย่างเป็นตัวหนังสือ</h2>
+    <p>เสียงพูด → กลายเป็นข้อความ · ภาพบนจอ → กลายเป็นข้อความ</p>
+    <span class="chip">เทคนิค: ASR (ถอดเสียง) + OCR (อ่านตัวหนังสือจากภาพ) ผ่าน Typhoon API</span>
+  </div>
+
+  <div class="arrow"><svg viewBox="0 0 24 32" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v24M5 20l7 7 7-7"/></svg></div>
+
+  <!-- 3 -->
+  <div class="step">
+    <span class="status now">📍 เราอยู่ตรงนี้</span>
+    <div class="emo">🗒️🌪️</div>
+    <h2>3. แต่ตอนนี้... ได้แค่กระดาษกองโต</h2>
+    <p>โน้ตที่จดมา<b>กองรวมกันยุ่งๆ</b> — เขียนผิดบ้าง ซ้ำบ้าง มีขยะปน
+       เปิดอ่านแล้วงง หาอะไรก็ไม่เจอ ถามอะไรก็ไม่ได้</p>
+    <span class="chip gray">เทคนิค: Raw data — ไฟล์ .md ดิบ 202MB/วัน ไม่มี index ไม่มีโครงสร้าง</span>
+  </div>
+
+  <div class="break"><div class="line"></div><span>⬇️ แผนใหม่ เริ่มตรงนี้ ⬇️</span></div>
+
+  <!-- 4 -->
+  <div class="step">
+    <span class="status todo">🔜 จะสร้าง</span>
+    <div class="emo">🧹</div>
+    <h2>4. จ้าง "บรรณารักษ์ AI" มาเก็บกวาด</h2>
+    <p>บรรณารักษ์อ่านกระดาษทุกแผ่น → <b>ขีดฆ่าคำผิด ตัดคำซ้ำ ทิ้งขยะ</b> ให้เหลือแต่เนื้อๆ</p>
+    <span class="chip">เทคนิค: Clean — ใช้ LLM ขัดข้อความ ASR/OCR ให้สะอาด</span>
+  </div>
+
+  <div class="arrow"><svg viewBox="0 0 24 32" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v24M5 20l7 7 7-7"/></svg></div>
+
+  <!-- 5 -->
+  <div class="step">
+    <span class="status todo">🔜 จะสร้าง</span>
+    <div class="emo">📖</div>
+    <h2>5. แล้วจดใหม่เป็น "เรื่องเล่า" สั้นๆ</h2>
+    <p>"วันนี้คุยกับ<b>ใคร</b> · ทำงาน<b>อะไร</b> · ตัดสินใจ<b>เรื่องไหน</b>" — อ่าน 1 นาทีรู้ทั้งวัน</p>
+    <span class="chip">เทคนิค: Summarize + Extract — สกัด คน/โปรเจกต์/เหตุการณ์ ออกจากข้อความ</span>
+  </div>
+
+  <div class="arrow"><svg viewBox="0 0 24 32" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v24M5 20l7 7 7-7"/></svg></div>
+
+  <!-- 6 -->
+  <div class="step">
+    <span class="status todo">🔜 จะสร้าง</span>
+    <div class="emo">📚</div>
+    <h2>6. แยกใส่สมุดเป็นเล่มๆ ในห้องสมุด</h2>
+    <p>📕 สมุดประจำวัน · 📗 สมุดของแต่ละคน (เช่น "สมชาย") · 📘 สมุดของแต่ละงาน (เช่น "KEY")</p>
+    <span class="chip">เทคนิค: Obsidian Vault — Daily notes + Entity pages (People/Projects/Topics)</span>
+  </div>
+
+  <div class="arrow"><svg viewBox="0 0 24 32" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v24M5 20l7 7 7-7"/></svg></div>
+
+  <!-- 7 -->
+  <div class="step">
+    <span class="status todo">🔜 จะสร้าง</span>
+    <div class="emo">🧵</div>
+    <h2>7. ผูกเส้นด้ายโยงสมุดที่เกี่ยวกัน</h2>
+    <p>เปิดสมุด "สมชาย" ก็เห็นเลยว่าเขาโผล่มา<b>วันไหนบ้าง เกี่ยวกับงานอะไรบ้าง</b> — ดึงด้ายเส้นเดียว เจอทั้งเรื่อง</p>
+    <span class="chip">เทคนิค: [[Wikilink]] + Graph view — AI ใส่ลิงก์เชื่อมความสัมพันธ์ให้อัตโนมัติ</span>
+  </div>
+
+  <div class="arrow"><svg viewBox="0 0 24 32" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v24M5 20l7 7 7-7"/></svg></div>
+
+  <!-- 8 -->
+  <div class="step">
+    <span class="status todo">🔜 จะสร้าง</span>
+    <div class="emo">💬</div>
+    <h2>8. สุดท้าย: เดินไปถามบรรณารักษ์ได้เลย</h2>
+    <p>"เมื่อวานฉันคุยอะไรกับสมชายนะ?" → บรรณารักษ์<b>ตอบทันที พร้อมเปิดสมุดหน้านั้นให้ดู</b></p>
+    <span class="chip">เทคนิค: Copilot plugin (แชทถามทั้ง vault) + Smart Connections (ค้นด้วยความหมาย — แก้จุดอ่อน search ภาษาไทย)</span>
+  </div>
+
+  <!-- กติกา -->
+  <div class="rules">
+    <h2>🛡️ กติกาบรรณารักษ์ 3 ข้อ (กันห้องสมุดพัง)</h2>
+    <div class="rule"><div class="e">🗄️</div><div>
+      <b>ห้ามทิ้งกระดาษต้นฉบับ</b>
+      <span>โน้ตดิบเก็บไว้เสมอ แก้ไม่ได้ — ถ้าจดผิดยังย้อนกลับไปดูของจริงได้</span>
+      <span class="chip gray">Raw immutable</span>
+    </div></div>
+    <div class="rule"><div class="e">🏷️</div><div>
+      <b>เรียกชื่อคนให้เหมือนเดิมทุกครั้ง</b>
+      <span>"สมชาย" ต้องเป็นสมุดเล่มเดียว ไม่ใช่แยกเป็น "สมชาย/Somchai/พี่ชาย" สามเล่ม</span>
+      <span class="chip gray">Controlled vocabulary</span>
+    </div></div>
+    <div class="rule"><div class="e">🔍</div><div>
+      <b>จดอะไรต้องบอกว่ามาจากกระดาษแผ่นไหน</b>
+      <span>ทุกประโยคที่บรรณารักษ์เขียน ต้องชี้กลับไปที่ต้นฉบับได้ — กัน AI มโนเอง</span>
+      <span class="chip gray">Provenance (อ้างอิงแหล่ง)</span>
+    </div></div>
+  </div>
+
+  <!-- สรุป -->
+  <div class="final">
+    <div class="emo">🎯</div>
+    <p>ตอนนี้เรามี "คนจด" แล้ว<br>
+       แผนนี้คือจ้าง "บรรณารักษ์ AI" มาจัดให้กลายเป็น<br>
+       <u>ห้องสมุดชีวิตที่ถามอะไรก็ตอบได้</u></p>
+    <small>ขั้นแรกที่จะทำ: ลองให้บรรณารักษ์จัดข้อมูลจริงของคุณ 1 วัน (202MB) ให้ดูก่อน แล้วค่อยตัดสินจากของจริง</small>
+  </div>
+
+</div>
+</body>
+</html>

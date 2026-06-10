@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- สไตล์ + สคริปต์แยกไฟล์ตามหน้าที่ (โหลด dsp + merge ก่อน widget.js) -->
+<link rel="stylesheet" href="ui/widget.css" />
+</head>
+<body>
+<div id="app">
+  <!-- โหมดขยาย: แผงเดียว (ข้อความ 5 บรรทัด + แถวปุ่ม) -->
+  <div id="expanded">
+    <div class="top">
+      <span class="dot idle" id="dot"></span>
+      <span class="title">ผู้ช่วย</span>
+      <span class="sub" id="sub">พร้อม</span>
+      <button class="bx" id="quitBtn" title="ปิดโปรแกรม"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="text empty" id="text">แตะไมค์เพื่อเริ่มฟัง</div>
+    <div class="ctrl">
+      <span class="grip">ลากย้าย</span>
+      <button class="bmin" id="filesBtn" title="ดูไฟล์ที่เก็บ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button>
+      <button class="bmin" id="minBtn" title="ย่อ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button class="bscr off" id="scrBtn" title="บันทึก/ไม่บันทึก หน้าจอ"></button>
+      <button class="bmic off" id="micBtn" title="บันทึก/ไม่บันทึก เสียง"></button>
+    </div>
+  </div>
+
+  <!-- โหมดย่อ: pill ลากไปไหนก็ได้ -->
+  <div id="pill">
+    <span class="dot idle" id="pdot"></span>
+    <span class="ttl">ผู้ช่วย</span>
+    <button class="chev" id="expBtn" title="ขยาย"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 15l6-6 6 6"/></svg></button>
+    <button class="chev bxp" id="quitBtn2" title="ปิดโปรแกรม"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+</div>
+
+<script src="ui/audio-dsp.js"></script>
+<script src="ui/merge.js"></script>
+<script src="ui/widget.js"></script>
+</body>
+</html>

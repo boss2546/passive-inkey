@@ -1,0 +1,71 @@
+/* ============================================================================
+ * ui/widget.css — สไตล์วิดเจ็ต (กระจกขาวโปร่ง ขาว-ดำ มินิมอล)
+ * ปุ่มทุกปุ่ม = no-drag · ส่วนที่ลากย้ายได้ = -webkit-app-region:drag
+ * ========================================================================== */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%; background: transparent; overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", "Sarabun", "Noto Sans Thai", sans-serif;
+  color: #0a0a0b; -webkit-user-select: none; user-select: none; -webkit-font-smoothing: antialiased;
+}
+#app { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: flex-end; padding: 8px; }
+button { -webkit-app-region: no-drag; cursor: pointer; border: none; background: none; font: inherit; }
+
+/* ===== โหมดขยาย (แผงเดียว) ===== */
+#expanded {
+  width: 100%; border-radius: 20px; border: 1px solid rgba(255,255,255,.45);
+  background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,.20));
+  -webkit-backdrop-filter: blur(26px) saturate(150%); backdrop-filter: blur(26px) saturate(150%);
+  box-shadow: 0 18px 40px rgba(0,0,0,.32), 0 1px 0 rgba(255,255,255,.55) inset; padding: 12px 13px;
+}
+.top { display: flex; align-items: center; gap: 9px; margin-bottom: 9px; -webkit-app-region: drag; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 9px; }
+.dot.rec { background: #0a0a0b; }                                   /* อัดอยู่ = ทึบ */
+.dot.idle { background: transparent; border: 1.5px solid rgba(0,0,0,.45); } /* หยุด = กลวง */
+.title { font-size: 12.5px; font-weight: 600; }
+.sub { font-size: 11px; color: #4b4b50; font-weight: 500; flex: 1; }
+
+/* ปุ่มปิดโปรแกรม (กากบาท มุมขวาบน) */
+.bx { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.16);
+      background: rgba(255,255,255,.5); display: grid; place-items: center; color: #0a0a0b; flex: 0 0 22px; }
+.bx svg { width: 12px; height: 12px; }
+.bx:hover { background: #0a0a0b; color: #fff; }
+.bx.confirm { background: #0a0a0b; color: #fff; width: auto; padding: 0 9px; border-radius: 11px; font-size: 10.5px; font-weight: 600; }
+.text {
+  font-size: 12px; color: #2b2b2f; line-height: 1.5; margin-top: 8px;
+  min-height: 90px; max-height: 90px; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; word-break: break-word;
+}
+.text.empty { color: #7a7a7f; font-style: italic; }
+.ctrl { display: flex; align-items: center; gap: 9px; margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(0,0,0,.12); }
+.grip { flex: 1; font-size: 10px; color: #6e6e73; font-weight: 500; -webkit-app-region: drag; }
+
+/* ปุ่มเล็ก (ไฟล์ / ย่อ) */
+.bmin { width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(0,0,0,.16); background: rgba(255,255,255,.5); display: grid; place-items: center; color: #0a0a0b; }
+.bmin svg { width: 14px; height: 14px; }
+
+/* ปุ่มไมค์ (ใหญ่สุด) — on=ดำ/ไอคอนขาว, off=ขาว/ไอคอนไมค์ขีดทับ */
+.bmic { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; position: relative; }
+.bmic.on { background: #0a0a0b; box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+.bmic.off { background: #fff; border: 1px solid rgba(0,0,0,.14); box-shadow: 0 4px 12px rgba(0,0,0,.16); }
+.bmic svg { width: 20px; height: 20px; }
+
+/* ปุ่มจอ — เล็กกว่าไมค์เล็กน้อยให้แยกออกชัด */
+.bscr { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; }
+.bscr.on { background: #0a0a0b; color: #fff; box-shadow: 0 5px 14px rgba(0,0,0,.3); }
+.bscr.off { background: #fff; color: #0a0a0b; border: 1px solid rgba(0,0,0,.14); box-shadow: 0 4px 12px rgba(0,0,0,.16); }
+.bscr svg { width: 17px; height: 17px; }
+
+/* ===== โหมดย่อ (pill) ===== */
+#pill {
+  display: none; align-items: center; gap: 10px; -webkit-app-region: drag;
+  border-radius: 999px; border: 1px solid rgba(255,255,255,.45);
+  background: linear-gradient(180deg, rgba(255,255,255,.36), rgba(255,255,255,.22));
+  -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: 0 14px 30px rgba(0,0,0,.3), 0 1px 0 rgba(255,255,255,.55) inset; padding: 9px 14px;
+}
+#pill .ttl { font-size: 13px; font-weight: 600; flex: 1; }
+#pill .chev { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #4b4b50; -webkit-app-region: no-drag; }
+#pill .chev svg { width: 14px; height: 14px; }
+#pill .bxp:hover { background: #0a0a0b; color: #fff; }

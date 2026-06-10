@@ -1,0 +1,12 @@
+{
+  "name": "key-lifelog-capture",
+  "version": "1.0.0",
+  "description": "KEY — Lifelog Capture: บันทึกเสียง+หน้าจออัตโนมัติ แล้วถอดเป็นข้อความด้วย Typhoon ASR/OCR (capture layer ของ digital twin)",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^31.0.0"
+  }
+}

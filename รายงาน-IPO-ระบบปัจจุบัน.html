@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>รายงาน Input/Process/Output — Typhoon Voice Overlay</title>
+<style>
+  :root{ --ink:#15151a; --sub:#6b6b72; --line:#e6e6ea; --bg:#f4f4f6; --card:#fff;
+         --in:#1f6feb; --pr:#8957e5; --out:#1a7f37; --warn:#b54708; font-synthesis:none; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","Sarabun","Noto Sans Thai",sans-serif;
+    color:var(--ink);background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1000px;margin:0 auto;padding:46px 22px 100px}
+  h1{font-size:27px;font-weight:700;letter-spacing:-.02em;margin:0 0 4px}
+  .sub{color:var(--sub);font-size:14.5px;margin-bottom:6px}
+  .meta{font-size:12.5px;color:var(--sub);margin-top:8px}
+  h2{font-size:18px;font-weight:700;margin:40px 0 6px;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+  h3{font-size:15px;font-weight:700;margin:20px 0 8px}
+  p,li{font-size:14px;color:#2b2b30}
+  code{background:#ececf0;border-radius:5px;padding:1.5px 6px;font-size:12.5px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+
+  /* I/P/O block */
+  .ipo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:10px 0}
+  @media(max-width:780px){.ipo{grid-template-columns:1fr}}
+  .ipo .col{padding:12px 14px;border-right:1px solid var(--line)}
+  .ipo .col:last-child{border-right:none}
+  @media(max-width:780px){.ipo .col{border-right:none;border-bottom:1px solid var(--line)}}
+  .ipo .hd{font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;margin-bottom:7px;display:flex;align-items:center;gap:6px}
+  .ipo .hd .d{width:9px;height:9px;border-radius:50%}
+  .ipo.in .hd .d,.dotin{background:var(--in)} .ipo .col.i .hd{color:var(--in)}
+  .col.p .hd{color:var(--pr)} .col.p .hd .d{background:var(--pr)}
+  .col.o .hd{color:var(--out)} .col.o .hd .d{background:var(--out)}
+  .col.i .hd .d{background:var(--in)}
+  .ipo ul{margin:0;padding-left:16px}
+  .ipo li{font-size:12.8px;margin:4px 0;color:#33333a;line-height:1.5}
+  .modtag{display:inline-block;font-size:10.5px;font-weight:700;color:#fff;background:#33333a;border-radius:5px;padding:1px 7px;margin-left:8px;vertical-align:middle}
+
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#fafafa;font-weight:700}
+  td code{font-size:11.5px}
+  .dir{font-weight:700;font-size:11px;border-radius:5px;padding:1px 7px;color:#fff}
+  .r2m{background:var(--in)} .m2r{background:var(--out)} .both{background:var(--pr)}
+  pre{background:#0b0b0d;color:#e6e6ea;border-radius:10px;padding:13px;font-size:12px;overflow:auto;line-height:1.55}
+  .warn{background:#fff7ed;border:1px solid #fed7aa;border-left:3px solid var(--warn);border-radius:10px;padding:11px 13px;margin:10px 0;font-size:13.5px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;margin-top:10px}
+  .legend b{display:inline-flex;gap:6px;align-items:center;font-weight:600}
+  .sw{width:11px;height:11px;border-radius:50%}
+  .foot{margin-top:40px;color:var(--sub);font-size:12.5px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>รายงานระบบปัจจุบัน — Input / Process / Output</h1>
+  <div class="sub">Typhoon Voice Overlay · เอกสารสำหรับออกแบบ backend ใหม่</div>
+  <div class="meta">อ้างอิงจากโค้ดจริง · Electron 31 + Node 20 · Typhoon ASR + OCR API · เก็บข้อมูล local</div>
+  <div class="legend">
+    <b><span class="sw" style="background:var(--in)"></span> Input</b>
+    <b><span class="sw" style="background:var(--pr)"></span> Process</b>
+    <b><span class="sw" style="background:var(--out)"></span> Output</b>
+  </div>
+
+  <!-- ระดับระบบ -->
+  <h2>0. ภาพรวมระดับระบบ (I/P/O รวม)</h2>
+  <div class="ipo">
+    <div class="col i"><div class="hd"><span class="d"></span>Input</div><ul>
+      <li>คลื่นเสียงไมโครโฟน (ต่อเนื่อง)</li>
+      <li>ภาพหน้าจอ (เฟรมทุก 3 วิ)</li>
+      <li>การกระทำผู้ใช้ (แตะจอ, กดปุ่ม, ลาก)</li>
+      <li>เหตุการณ์ระบบ (boot, sleep/wake)</li>
+      <li>ค่าคอนฟิก (<code>config.js</code>)</li>
+    </ul></div>
+    <div class="col p"><div class="hd"><span class="d"></span>Process</div><ul>
+      <li>สายเสียง: จับ→ตัดชิ้น→ASR→merge</li>
+      <li>สายจอ: จับ→ตรวจเปลี่ยน→OCR (คุม rate)</li>
+      <li>ชั้นเก็บข้อมูล: เขียนไฟล์ตามวัน/ชั่วโมง</li>
+      <li>ชั้น UI/หน้าต่าง + IPC</li>
+    </ul></div>
+    <div class="col o"><div class="hd"><span class="d"></span>Output</div><ul>
+      <li>ไฟล์เสียง <code>.wav</code> + ภาพ <code>.jpg</code></li>
+      <li>ข้อความถอด <code>audio-HH.md</code></li>
+      <li>ข้อความ OCR <code>screen-HH.md</code></li>
+      <li>การแสดงผลบนวิดเจ็ต + log ใน Terminal</li>
+    </ul></div>
+  </div>
+
+  <!-- A -->
+  <h2>1. สายเสียง (Audio)</h2>
+
+  <h3>A. จับเสียง &amp; ตัดชิ้น <span class="modtag">renderer · ui/widget.js + audio-dsp.js</span></h3>
+  <div class="ipo">
+    <div class="col i"><div class="hd"><span class="d"></span>Input</div><ul>
+      <li>MediaStream จาก <code>getUserMedia</code> (mono, echo/noise cancel)</li>
+      <li>sample rate ตามเครื่อง (44100/48000 Hz)</li>
+      <li>พารามิเตอร์: <code>intervalSec=60</code>, <code>overlapSec=15</code></li>
+    </ul></div>
+    <div class="col p"><div class="hd"><span class="d"></span>Process</div><ul>
+      <li><code>ScriptProcessorNode(4096)</code> ดึง PCM</li>
+      <li>downsample → 16,000 Hz (เฉลี่ยช่วง)</li>
+      <li>สะสมใน <code>RollingBuffer</code></li>
+      <li>ทุก 60 วิ ตัดช่วง <code>[prevEnd−15s, now]</code> (min 1s); ชิ้นแรกที่ 12 วิ</li>
+      <li><code>dropBefore(end−15s−1s)</code> คุมหน่วยความจำ</li>
+    </ul></div>
+    <div class="col o"><div class="hd"><span class="d"></span>Output</div><ul>
+      <li>ก้อน <code>Float32</code> ของช่วงเสียง</li>
+      <li>เข้ารหัส → <b>WAV 16-bit mono 16kHz</b> (Blob)</li>
+      <li>ส่งเป็น <code>Uint8Array</code> ผ่าน IPC <code>transcribe</code></li>
+    </ul></div>
+  </div>
+
+  <h3>B. ถอดเสียง (ASR) <span class="modtag">main · lib/asr.js + storage.js</span></h3>
+  <div class="ipo">
+    <div class="col i"><div class="hd"><span class="d"></span>Input</div><ul>
+      <li>WAV bytes (จาก renderer)</li>
+      <li><code>CONFIG.apiKey</code>, <code>baseUrl</code>, <code>model=typhoon-asr-realtime</code></li>
+    </ul></div>
+    <div class="col p"><div class="hd"><span class="d"></span>Process</div><ul>
+      <li>เขียนไฟล์ <code>.wav</code> ลงดิสก์ก่อน (saveAudio)</li>
+      <li>POST <code>/v1/audio/transcriptions</code> (multipart: file + model, Bearer)</li>
+      <li>ทำใน Node → ไม่ติด CORS</li>
+      <li>parse <code>data.text</code> (สำรอง <code>transcription</code>)</li>
+    </ul></div>
+    <div class="col o"><div class="hd"><span class="d"></span>Output</div><ul>
+      <li>ไฟล์ <code>recordings/&lt;วัน&gt;/audio/&lt;HH&gt;/&lt;เวลา&gt;.wav</code></li>
+      <li>คืน <code>{ text }</code> หรือ <code>{ error }</code> ให้ renderer</li>
+      <li>log: <code>🎧 กำลังถอด / ✅ ถอดได้</code></li>
+    </ul></div>
+  </div>
+
+  <h3>C. รวมข้อความ &amp; บันทึก <span class="modtag">renderer ui/merge.js → main storage.js</span></h3>
+  <div class="ipo">
+    <div class="col i"><div class="hd"><span class="d"></span>Input</div><ul>
+      <li>ข้อความถอดชิ้นล่าสุด (<code>res.text</code>)</li>
+      <li>ข้อความสะสม (<code>fullText</code>)</li>
+    </ul></div>
+    <div class="col p"><div class="hd"><span class="d"></span>Process</div><ul>
+      <li><code>mergeText()</code> จับ suffix=prefix ตัด overlap</li>
+      <li>คำนวณ <code>delta</code> = ส่วนใหม่หลัง merge</li>
+      <li>ส่ง delta ผ่าน IPC <code>append-transcript</code></li>
+    </ul></div>
+    <div class="col o"><div class="hd"><span class="d"></span>Output</div><ul>
+      <li>โชว์ 5 บรรทัดล่าสุดบนวิดเจ็ต</li>
+      <li>ต่อท้ายไฟล์ <code>recordings/&lt;วัน&gt;/audio-&lt;HH&gt;.md</code></li>
+    </ul></div>
+  </div>
+
+  <!-- D -->
+  <h2>2. สายหน้าจอ (Screen / OCR)</h2>
+
+  <h3>D. จับภาพ &amp; ตรวจการเปลี่ยน <span class="modtag">main · lib/screen-recorder.js</span></h3>
+  <div class="ipo">
+    <div class="col i"><div class="hd"><span class="d"></span>Input</div><ul>
+      <li>จอหลัก (<code>desktopCapturer</code>) ทุก <code>screenCaptureSec=3</code> วิ</li>
+      <li>พารามิเตอร์: <code>screenChangeThreshold=8</code>, <code>ocrHeartbeatSec=120</code>, <code>ocrMaxPerMin=18</code>, <code>ocrImageDim=1800</code></li>
+    </ul></div>
+    <div class="col p"><div class="hd"><span class="d"></span>Process</div><ul>
+      <li>จับ thumbnail ย่อด้านยาวสุด ≤ 1800px</li>
+      <li>ทำลายเซ็น <b>32×32 เทา</b></li>
+      <li><code>diffScore</code> เทียบกับภาพที่ OCR ล่าสุด</li>
+      <li>ตัดสินส่ง: <code>score≥8</code> หรือ idle&gt;120s หรือ ภาพแรก</li>
+      <li>ตัวคุม rate: นับ OCR ใน 60 วิ &lt; 18</li>
+    </ul></div>
+    <div class="col o"><div class="hd"><span class="d"></span>Output</div><ul>
+      <li>การตัดสินใจ "ส่ง OCR" / "ข้าม"</li>
+      <li>ภาพ NativeImage ที่จะส่งต่อ (ถ้าส่ง)</li>
+      <li>log: <code>⏳ ข้าม OCR (rate limit)</code> เมื่อเต็มโควตา</li>
+    </ul></div>
+  </div>
+
+  <h3>E. OCR &amp; บันทึก <span class="modtag">main · lib/ocr.js + storage.js</span></h3>
+  <div class="ipo">
+    <div class="col i"><div class="hd"><span class="d"></span>Input</div><ul>
+      <li>ภาพ → <code>toJPEG(80)</code> → base64</li>
+      <li><code>OCR_PROMPT</code> (v1.5), <code>model=typhoon-ocr</code></li>
+    </ul></div>
+    <div class="col p"><div class="hd"><span class="d"></span>Process</div><ul>
+      <li>เขียน <code>.jpg</code> ลงดิสก์ (saveScreenshot)</li>
+      <li>POST <code>/v1/chat/completions</code> (messages: text + image_url base64)</li>
+      <li>params: <code>temp 0.1, top_p 0.6, rep 1.1, max_tokens 16384</code></li>
+      <li>อ่าน <code>choices[0].message.content</code> (Markdown ตรง ๆ)</li>
+    </ul></div>
+    <div class="col o"><div class="hd"><span class="d"></span>Output</div><ul>
+      <li>ไฟล์ <code>recordings/&lt;วัน&gt;/screen/&lt;HH&gt;/&lt;เวลา&gt;.jpg</code></li>
+      <li>ต่อท้าย <code>screen-&lt;HH&gt;.md</code> (มีหัวเวลา <code>## HH:MM:SS</code>)</li>
+      <li>log: <code>🖼️ ส่ง OCR / ✅ OCR ได้</code></li>
+    </ul></div>
+  </div>
+
+  <!-- F UI -->
+  <h2>3. UI / หน้าต่าง / ผู้ใช้</h2>
+  <div class="ipo">
+    <div class="col i"><div class="hd"><span class="d"></span>Input</div><ul>
+      <li>แตะหน้าจอเต็ม / ปุ่ม "ไม่ใช้ตอนนี้" / Esc</li>
+      <li>ปุ่มวิดเจ็ต: ไมค์, จอ, ไฟล์, ย่อ/ขยาย, ลาก, คลิกขวา</li>
+      <li>เหตุการณ์ระบบ: boot, resume, unlock-screen</li>
+    </ul></div>
+    <div class="col p"><div class="hd"><span class="d"></span>Process</div><ul>
+      <li>2 หน้าต่างโปร่งใส: widget (272×218 / pill 168×56) + prompt (เต็มจอ)</li>
+      <li>แตะจอ → <code>prompt-start</code> → เริ่มเสียง + จอ</li>
+      <li><code>powerMonitor</code> → showPrompt อีกครั้ง</li>
+      <li><code>openAtLogin</code> = เปิดเองตอนบูต</li>
+    </ul></div>
+    <div class="col o"><div class="hd"><span class="d"></span>Output</div><ul>
+      <li>สถานะบนวิดเจ็ต (จุด, ปุ่ม, ข้อความ)</li>
+      <li>เปิดโฟลเดอร์ไฟล์ (Finder)</li>
+      <li>เริ่ม/หยุดสองสาย, ย่อ/ขยาย, ออกจากแอป</li>
+    </ul></div>
+  </div>
+
+  <!-- storage layer -->
+  <h2>4. ชั้นเก็บข้อมูล (Storage Layer) <span class="modtag">main · lib/storage.js</span></h2>
+  <div class="card">
+    <p><b>Input:</b> bytes/Buffer (wav, jpg), ข้อความ (delta เสียง, markdown OCR) · <b>Process:</b> สร้างโฟลเดอร์ตามวัน/ชั่วโมง แล้วเขียน/ต่อท้าย · <b>Output:</b> โครงไฟล์ดังนี้</p>
+    <pre>recordings/
+└─ 2026-06-03/                          (รายวัน)
+   ├─ audio/14/14-05-32.wav             ไฟล์เสียงจริง (รายชั่วโมง)
+   ├─ screen/14/14-05-30.jpg            ภาพหน้าจอจริง (รายชั่วโมง)
+   ├─ audio-14.md                       ข้อความถอดเสียง (ต่อเนื่อง, ตัด overlap)
+   └─ screen-14.md                      ข้อความ OCR (มี timestamp ต่อ snapshot)</pre>
+    <p style="margin-bottom:0;color:var(--sub);font-size:13px">หมายเหตุ: ปัจจุบัน<b>ไม่มีฐานข้อมูล/ดัชนี</b> — เป็นไฟล์ flat อย่างเดียว · ไม่มี metadata กลาง (เช่น index.json) เชื่อมเสียง↔จอตามเวลา</p>
+  </div>
+
+  <!-- data formats -->
+  <h2>5. รูปแบบข้อมูล (Data Formats)</h2>
+  <table>
+    <tr><th>ข้อมูล</th><th>รูปแบบ</th><th>รายละเอียด</th></tr>
+    <tr><td>เสียงดิบ</td><td>WAV PCM</td><td>16-bit, mono, 16,000 Hz, header 44 ไบต์</td></tr>
+    <tr><td>ภาพหน้าจอ</td><td>JPEG (q80)</td><td>ด้านยาวสุด ≤ 1800px</td></tr>
+    <tr><td>ถอดเสียง</td><td>Markdown</td><td>ต่อท้ายข้อความต่อเนื่อง (ตัด overlap แล้ว) ต่อไฟล์รายชั่วโมง</td></tr>
+    <tr><td>OCR</td><td>Markdown</td><td>บล็อกต่อ snapshot: <code>## HH:MM:SS</code> + markdown (ตาราง=HTML, รูป=&lt;figure&gt;)</td></tr>
+    <tr><td>ASR request</td><td>multipart/form-data</td><td><code>file</code> (wav) + <code>model</code></td></tr>
+    <tr><td>ASR response</td><td>JSON</td><td><code>{ text }</code></td></tr>
+    <tr><td>OCR request</td><td>JSON (chat)</td><td><code>messages:[{role:user, content:[text, image_url(base64)]}]</code></td></tr>
+    <tr><td>OCR response</td><td>JSON (chat)</td><td><code>choices[0].message.content</code> = markdown</td></tr>
+  </table>
+
+  <!-- IPC contract -->
+  <h2>6. สัญญาเชื่อมต่อ (IPC Contract) <span class="modtag">preload.js</span></h2>
+  <table>
+    <tr><th>ช่อง</th><th>ทิศทาง</th><th>Payload</th><th>ผลลัพธ์</th></tr>
+    <tr><td><code>get-config</code></td><td><span class="dir both">invoke</span></td><td>—</td><td>CONFIG ทั้งก้อน</td></tr>
+    <tr><td><code>transcribe</code></td><td><span class="dir both">invoke</span></td><td><code>{ bytes:Uint8Array }</code></td><td><code>{ text } | { error }</code></td></tr>
+    <tr><td><code>set-mode</code></td><td><span class="dir both">invoke</span></td><td><code>{ mode:'pill'|'expanded' }</code></td><td><code>true</code></td></tr>
+    <tr><td><code>prompt-start</code></td><td><span class="dir r2m">R→M</span></td><td>—</td><td>เริ่มเสียง+จอ</td></tr>
+    <tr><td><code>prompt-dismiss</code></td><td><span class="dir r2m">R→M</span></td><td>—</td><td>ปิดหน้าจอเต็ม</td></tr>
+    <tr><td><code>set-screen</code></td><td><span class="dir r2m">R→M</span></td><td><code>{ on:boolean }</code></td><td>เริ่ม/หยุดจับจอ</td></tr>
+    <tr><td><code>append-transcript</code></td><td><span class="dir r2m">R→M</span></td><td><code>{ text:string }</code></td><td>ต่อท้าย audio-HH.md</td></tr>
+    <tr><td><code>open-recordings</code></td><td><span class="dir r2m">R→M</span></td><td>—</td><td>เปิด Finder</td></tr>
+    <tr><td><code>context-menu</code> / <code>quit</code> / <code>log</code></td><td><span class="dir r2m">R→M</span></td><td>(log: string)</td><td>เมนู / ออก / พิมพ์ log</td></tr>
+    <tr><td><code>start-recording</code></td><td><span class="dir m2r">M→R</span></td><td>—</td><td>วิดเจ็ตเริ่มอัดเสียง</td></tr>
+    <tr><td><code>toggle-record</code></td><td><span class="dir m2r">M→R</span></td><td>—</td><td>สลับอัด/หยุด</td></tr>
+    <tr><td><code>screen-state</code></td><td><span class="dir m2r">M→R</span></td><td><code>(on:boolean)</code></td><td>อัปเดตปุ่มจอ</td></tr>
+  </table>
+
+  <!-- params -->
+  <h2>7. พารามิเตอร์ทั้งหมด <span class="modtag">config.js</span></h2>
+  <table>
+    <tr><th>คีย์</th><th>ค่า</th><th>ความหมาย</th></tr>
+    <tr><td><code>intervalSec</code></td><td>60</td><td>รอบตัดเสียงถอด</td></tr>
+    <tr><td><code>overlapSec</code></td><td>15</td><td>ช่วงทับซ้อนกันบริบทขาด</td></tr>
+    <tr><td><code>screenCaptureSec</code></td><td>3</td><td>รอบเช็คหน้าจอ</td></tr>
+    <tr><td><code>screenChangeThreshold</code></td><td>8</td><td>เกณฑ์จอเปลี่ยน (0-255)</td></tr>
+    <tr><td><code>ocrMaxPerMin</code></td><td>18</td><td>เพดาน OCR/นาที (API จริง 20)</td></tr>
+    <tr><td><code>ocrHeartbeatSec</code></td><td>120</td><td>OCR เมื่อจอนิ่งนานเกิน</td></tr>
+    <tr><td><code>ocrImageDim</code></td><td>1800</td><td>ย่อด้านยาวสุดก่อนส่ง</td></tr>
+    <tr><td><code>model / ocrModel</code></td><td>typhoon-asr-realtime / typhoon-ocr</td><td>โมเดล ASR / OCR</td></tr>
+  </table>
+
+  <!-- limitations -->
+  <h2>8. คอขวด/ข้อจำกัดปัจจุบัน (สำหรับออกแบบใหม่)</h2>
+  <div class="warn">เก็บเสียงเป็น <b>WAV ดิบ</b> (~1.9 MB/นาที) — ไม่บีบอัด เปลืองพื้นที่มาก ควรเปลี่ยนเป็น Opus/FLAC</div>
+  <div class="warn">ไฟล์เสียงที่เก็บ <b>มี overlap 15 วิซ้ำกันทุกชิ้น</b> (ชิ้นที่ส่งถอด = ทั้งหน้าต่าง) — ถ้าจะเล่นย้อนต่อเนื่องต้องตัดซ้ำเอง</div>
+  <div class="warn"><b>ไม่มีฐานข้อมูล/ดัชนี/timestamp กลาง</b> — เป็นไฟล์ flat ค้นหา/เชื่อมเสียง↔จอตามเวลายาก (ไม่มี startMs/endMs เหมือน Lifelog)</div>
+  <div class="warn"><b>OCR ไม่มี dedup ข้ามภาพ</b> — ถ้าจอเปลี่ยนเล็กน้อยซ้ำ ๆ ข้อความอาจซ้ำในไฟล์</div>
+  <div class="warn"><b>ไม่มี speaker diarization</b> (ไม่รู้ว่าใครพูด) และ<b>ไม่มี semantic index/Ask-AI</b></div>
+  <div class="warn">ผูกกับ <b>Typhoon API + เครือข่าย</b> · ทำงาน local เครื่องเดียว ไม่มี sync/หลายเครื่อง · ค่าคอนฟิกฝังในโค้ด</div>
+  <div class="warn">จับเฉพาะ <b>จอหลักจอเดียว</b> · ASR/OCR ทำแบบ best-effort ไม่มีคิว/retry/backoff เมื่อ API ล่ม</div>
+
+  <div class="foot">Typhoon Voice Overlay · รายงาน Input/Process/Output · อ้างอิงจากโค้ดจริง — สำหรับออกแบบ backend ใหม่</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,12 @@
+#!/bin/bash
+# ============================================================
+# KEY.app v1.2 — เปิดแอป KEY พร้อมหน้าต่าง Terminal โชว์ log สด
+# ============================================================
+CMD="$HOME/Desktop/tese2OCR/typhoon-overlay/start-key.command"
+if [ ! -f "$CMD" ]; then
+  /usr/bin/osascript -e 'display dialog "ไม่พบไฟล์ start-key.command ในโฟลเดอร์โปรเจกต์" with title "KEY เปิดไม่ได้" buttons {"OK"} with icon stop' >/dev/null 2>&1
+  exit 1
+fi
+chmod +x "$CMD" 2>/dev/null
+# เปิดใน Terminal — log จะโชว์สด ๆ ในหน้าต่างนั้น
+exec /usr/bin/open -a Terminal "$CMD"

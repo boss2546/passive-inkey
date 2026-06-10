@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ทำไม Gemini 3 ต้องถอดกลางคืน — KEY</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&family=IBM+Plex+Mono&display=swap');
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --ink:#0a0a0b; --mut:#5f5f66; --line:#e4e4e7; --bg:#fafafa; --card:#fff; }
+  body { font-family:'IBM Plex Sans Thai',system-ui,sans-serif; color:var(--ink); background:var(--bg); line-height:1.62; -webkit-font-smoothing:antialiased; padding:48px 20px; }
+  .wrap { max-width:920px; margin:0 auto; }
+  header { border-bottom:2px solid var(--ink); padding-bottom:24px; }
+  .tag { font:500 11px/1 'IBM Plex Mono',monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--mut); }
+  h1 { font-size:29px; font-weight:700; letter-spacing:-.02em; margin:12px 0 6px; }
+  .sub { color:var(--mut); font-size:15px; }
+  .big { background:var(--ink); color:#fff; border-radius:16px; padding:26px 28px; margin:30px 0; }
+  .big .tag { color:#a9a9b2; }
+  .big h2 { font-size:21px; font-weight:600; margin:8px 0 10px; letter-spacing:-.01em; }
+  .big p { font-size:15px; color:#e6e6ea; margin:6px 0; }
+  .big b { color:#fff; }
+  section { margin:44px 0; }
+  h2.sec { font-size:13px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--mut); padding-bottom:10px; border-bottom:1px solid var(--line); margin-bottom:22px; }
+  p { margin:10px 0; font-size:15px; }
+  .mut { color:var(--mut); }
+
+  /* flow */
+  .flow { display:flex; flex-direction:column; gap:0; margin:8px 0; }
+  .lane { display:flex; align-items:center; gap:14px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
+  .lane .ic { width:42px; height:42px; flex:0 0 42px; border-radius:11px; background:var(--ink); color:#fff; display:grid; place-items:center; font-size:20px; }
+  .lane .ic.hollow { background:#fff; color:var(--ink); border:1.5px solid var(--ink); }
+  .lane h3 { font-size:16px; font-weight:600; margin:0 0 2px; }
+  .lane p { margin:0; font-size:13.5px; color:var(--mut); }
+  .arrow { text-align:center; color:#bcbcc4; font-size:18px; line-height:1; padding:6px 0; }
+  .split { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media(max-width:640px){ .split{grid-template-columns:1fr;} }
+
+  /* reason cards */
+  .reasons { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:6px; }
+  @media(max-width:640px){ .reasons{grid-template-columns:1fr;} }
+  .rc { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; }
+  .rc .n { font:700 12px 'IBM Plex Mono',monospace; color:#fff; background:var(--ink); width:26px; height:26px; border-radius:8px; display:grid; place-items:center; margin-bottom:10px; }
+  .rc h3 { font-size:16px; font-weight:600; margin:0 0 5px; letter-spacing:-.01em; }
+  .rc p { font-size:13.5px; color:var(--mut); margin:0; }
+
+  table { width:100%; border-collapse:collapse; margin:18px 0; font-size:14px; background:var(--card); border:1px solid var(--line); border-radius:13px; overflow:hidden; }
+  th { text-align:left; font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.03em; color:var(--mut); padding:13px 15px; border-bottom:1px solid var(--line); background:#f4f4f5; }
+  td { padding:13px 15px; border-bottom:1px solid var(--line); vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  td.good { font-weight:600; }
+  .x { color:#9a1414; font-weight:600; }
+  .ok { color:#0a0a0b; font-weight:600; }
+  footer { margin-top:48px; padding-top:20px; border-top:1px solid var(--line); color:var(--mut); font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <span class="tag">KEY — Lifelog Capture · สถาปัตยกรรม</span>
+    <h1>ทำไม Gemini 3 ต้อง "ถอดกลางคืน" ไม่ใช่ถอดสด?</h1>
+    <p class="sub">แยกงานเป็น 2 ชั้น: สดไว้ดูทันที · กลางคืนไว้เก็บของจริง — เหตุผลเชิงระบบ</p>
+  </header>
+
+  <div class="big">
+    <span class="tag">หัวใจของแนวคิด</span>
+    <h2>"สด" กับ "กลางคืน" ทำคนละหน้าที่ — ใช้คนละโมเดลถึงคุ้มสุด</h2>
+    <p><b>โหมดสด</b> = ฉบับร่างไว้ดูทันที (ฟรี เร็ว พอเห็นภาพ) · <b>โหมดกลางคืน</b> = ฉบับจริงไว้เก็บเข้าคลังความจำ (สะอาด ครบ แม่น)</p>
+    <p>เอา Gemini 3 (ตัวเก่งสุด) ไปวางตรง "กลางคืน" เพราะที่นั่นมันเปล่งศักยภาพได้เต็ม — <b>มีเวลา มีบริบททั้งวัน ไม่ต้องรีบ ยิงน้อยครั้ง</b> · ถ้าเอามาถอดสดจะเปลืองและไม่ได้ดีกว่าเท่าไหร่</p>
+  </div>
+
+  <section>
+    <h2 class="sec">1 · ภาพรวมการไหลของข้อมูล</h2>
+    <div class="flow">
+      <div class="lane">
+        <div class="ic">🎙️</div>
+        <div><h3>ทั้งวัน — อัดเสียง + จับหน้าจอตลอด</h3><p>เก็บ .wav รายชั่วโมงลงเครื่อง (ดิบ ยังไม่ถอดละเอียด)</p></div>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="split">
+        <div class="lane">
+          <div class="ic hollow">⚡</div>
+          <div><h3>โหมดสด (ระหว่างวัน)</h3><p>Flash-Lite + Apple · ถอดหยาบ ๆ ทันที ฟรี · ไว้เหลือบดูว่าเพิ่งคุยอะไร</p></div>
+        </div>
+        <div class="lane">
+          <div class="ic">🌙</div>
+          <div><h3>โหมดกลางคืน (รอบเดียว)</h3><p>Gemini 3 · ถอดซ้ำทั้งวันให้สะอาด + ใส่บริบทเต็ม</p></div>
+        </div>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="lane">
+        <div class="ic hollow">📚</div>
+        <div><h3>บรรณารักษ์ AI → Obsidian</h3><p>จัดระเบียบ สรุป เชื่อมโยง [[คน]] [[เรื่อง]] เข้าคลังความจำ</p></div>
+      </div>
+    </div>
+    <p class="mut">โหมดสดเป็น "ตัวอย่าง" · ของจริงที่เข้าคลังมาจากรอบกลางคืนเสมอ</p>
+  </section>
+
+  <section>
+    <h2 class="sec">2 · ทำไมต้องกลางคืน — 6 เหตุผล</h2>
+    <div class="reasons">
+      <div class="rc">
+        <div class="n">1</div>
+        <h3>มีบริบท "ทั้งวัน" ให้ใช้</h3>
+        <p>กลางคืนเห็นเสียงครบทั้งวัน → ป้อนชื่อคน/เรื่อง/ศัพท์ที่พูดตอนเช้าให้โมเดลตอนถอดบ่ายได้ → สะกดชื่อถูก แม่นขึ้นมาก · โหมดสดเห็นแค่ชิ้นล่าสุด 30 วิ</p>
+      </div>
+      <div class="rc">
+        <div class="n">2</div>
+        <h3>ไม่ต้องรีบ = ใช้ของดีได้</h3>
+        <p>สดต้องตอบใน 30 วิ (คุณนั่งดูวิดเจ็ตอยู่) · กลางคืนไม่มีใครรอ → ใช้โมเดลใหญ่ ถอดซ้ำหลายรอบ กู้ช่วงไม่ชัดได้เต็มที่</p>
+      </div>
+      <div class="rc">
+        <div class="n">3</div>
+        <h3>ยิงน้อยครั้ง = ถูกกว่า</h3>
+        <p>สดยิงทุก 30 วิ = ~2,880 ครั้ง/วัน · กลางคืนหั่นชิ้นยาว ยิงรวม ~100–150 ครั้ง + ใช้ Batch API ลดราคาอีกครึ่ง → Gemini 3 ที่แพงกว่าก็จ่ายไหว</p>
+      </div>
+      <div class="rc">
+        <div class="n">4</div>
+        <h3>หั่นชิ้นตามจังหวะพูด</h3>
+        <p>สดหั่นตายตัว 30 วิ (ตัดกลางประโยคได้) · กลางคืนหั่นตามช่วงเงียบ/จบประโยค → ประโยคไม่ขาด คุณภาพดีกว่า</p>
+      </div>
+      <div class="rc">
+        <div class="n">5</div>
+        <h3>เครื่องว่าง = ไม่กวนงาน</h3>
+        <p>ประมวลผลหนักตอนดึก (เครื่องเสียบชาร์จ ไม่ได้ใช้งาน) → ไม่หน่วงตอนคุณทำงานกลางวัน · เปิด voiceprint จำเสียงทั้งวันได้สบาย</p>
+      </div>
+      <div class="rc">
+        <div class="n">6</div>
+        <h3>ทำความสะอาด "ทั้งวันพร้อมกัน"</h3>
+        <p>ตัดซ้ำ/รวมรอยต่อ/สรุป ทำทีเดียวทั้งวันให้สอดคล้องกัน · แยกผู้พูดให้ป้ายตรงกันทั้งวัน (สดทำข้ามชิ้นไม่ได้)</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="sec">3 · ถ้าดื้อเอา Gemini 3 มาถอด "สด" จะเจออะไร</h2>
+    <table>
+      <tr><th>ประเด็น</th><th>ถอดสดด้วย Gemini 3</th><th>ถอดกลางคืนด้วย Gemini 3</th></tr>
+      <tr><td>ค่าใช้จ่าย/วัน</td><td class="x">แพง — ยิง ~2,880 ครั้ง เต็มราคา</td><td class="ok">ถูก — ~150 ครั้ง + Batch ลดครึ่ง</td></tr>
+      <tr><td>โควต้าฟรี</td><td class="x">หมดเร็ว (preview โควต้าจำกัด)</td><td class="ok">พอ เพราะยิงน้อย</td></tr>
+      <tr><td>บริบท</td><td class="x">เห็นแค่ 30 วิล่าสุด</td><td class="ok">เห็นทั้งวัน → แม่นกว่า</td></tr>
+      <tr><td>ความเร็วที่รู้สึก</td><td class="x">ช้าลง (โมเดลใหญ่ตอบช้ากว่า)</td><td class="ok">ไม่เกี่ยว ไม่มีใครรอ</td></tr>
+      <tr><td>คุณภาพสุดท้าย</td><td>ดี แต่ไม่ต่างจากกลางคืนมาก</td><td class="ok">ดีสุด (มีเวลา+บริบท)</td></tr>
+    </table>
+    <p><b>สรุป:</b> ถอดสดด้วย Gemini 3 = จ่ายแพงขึ้นมากเพื่อคุณภาพที่ดีขึ้นนิดเดียว · เอา Flash-Lite ฟรีถอดสดไว้ดูเล่น แล้วทุ่ม Gemini 3 ตอนกลางคืนทีเดียวคุ้มกว่าชัด</p>
+  </section>
+
+  <section>
+    <h2 class="sec">4 · สิ่งที่ "กลางคืน" ทำได้ แต่ "สด" ทำไม่ได้</h2>
+    <table>
+      <tr><th>ความสามารถ</th><th>ทำไมต้องกลางคืน</th></tr>
+      <tr><td>จำเสียงผู้พูดทั้งวัน (voiceprint)</td><td>ต้องเทียบเสียงข้ามทั้งวันให้ป้าย "บอส" ตรงกันหมด — สดทำทีละชิ้นไม่รู้บริบทรวม</td></tr>
+      <tr><td>กู้ช่วงเสียงไม่ชัด</td><td>ถอดซ้ำหลายรอบ/ลองหลายมุม — สดมีเวลารอบเดียว</td></tr>
+      <tr><td>สรุป + เชื่อมโยงเข้า Obsidian</td><td>ต้องเห็นทั้งวันถึงสรุปเป็นเรื่อง โยง [[คน]] [[โปรเจกต์]] ได้</td></tr>
+      <tr><td>อัปเกรดไฟล์สำคัญเป็น Pro</td><td>เลือกเฉพาะช่วงสำคัญส่งโมเดลท็อป — สดเลือกไม่ได้</td></tr>
+    </table>
+  </section>
+
+  <footer>
+    อ้างอิงผลเทสจริง 9 มิ.ย. 2026 (Gemini 3 Flash = 8/8 บนไฟล์ไกลไมค์) · ราคา/โควต้า OpenRouter+Google · Batch API ลดราคา ~50%<br>
+    โหมดสดปัจจุบัน: Gemini 2.5 Flash-Lite + Apple (ฟรี) · โหมดกลางคืน: ออกแบบไว้ ยังไม่สร้าง — ขั้นถัดไป
+  </footer>
+
+</div>
+</body>
+</html>
