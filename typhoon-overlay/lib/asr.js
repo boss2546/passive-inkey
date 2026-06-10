@@ -75,7 +75,8 @@ const GEMINI_LIVE_PROMPT = `ถอดเสียงพูดภาษาไท�
 - ยึด "เสียงจริง" เป็นหลัก · ถ้ามี "ร่างถอดเสียงในเครื่อง" ให้ใช้เป็นแนวทางช่วยจับใจความ/สะกดชื่อ แต่แก้คำที่ผิดจากร่างได้ตามที่ได้ยินจริง
 - พยายามถอดให้ครบที่สุด แม้เสียงไม่ชัดให้เลือกคำใกล้เคียงที่สุดที่ได้ยิน
 - คำภาษาอังกฤษเขียนเป็นภาษาอังกฤษ
-- ถ้าไม่มีเสียงพูดเลย (เงียบ หรือมีแต่เพลง/ดนตรี) ให้ตอบค่าว่างเปล่าเท่านั้น`;
+- ถ้าไม่มีเสียงพูดเลย (เงียบ หรือมีแต่เพลง/ดนตรี/เสียงแวดล้อม) ให้ตอบค่าว่างเปล่าเท่านั้น — การตอบว่างคือคำตอบที่ถูกต้อง
+- ห้ามแต่งประโยคขึ้นเองเด็ดขาด: ข้อมูลอ้างอิงผู้พูดมีไว้เช็คการสะกดเท่านั้น ห้ามนำชื่อคน/เรื่องงาน/เรื่องราวจากข้อมูลอ้างอิงมาสร้างเป็นคำพูดที่ไม่ได้ยินจริงในไฟล์เสียง`;
 
 /* คำสั่งระบุผู้พูด — เปิดด้วย CONFIG.speakerDiarization */
 const SPEAKER_RULE = `
@@ -121,9 +122,10 @@ async function transcribeWithOpenRouter(bytes, draftText, appleNoSpeech) {
   try {
     const t0 = Date.now();
     // เพดาน token: วัดจริง 8 มิ.ย. — พูดจริง 30s ใช้ median 37, p90 182, สูงสุด ~182 tok
-    // ตั้ง ~seconds×16 (30s≈480) = เผื่อพูดเร็ว 2.5 เท่า แต่ยังตัดลูปไวกว่าเดิมมาก
+    // ตั้ง ~seconds×16 (30s≈480) = เผื่อพูดเร็ว 2.5 เท่า แต่ยังตัดลูป/เรื่องแต่งไว
+    // (พื้น 80 ไม่ใช่ 400 — ชิ้นสั้น 5s เคยได้เพดาน 400 เปิดช่องให้โมเดลแต่งเรื่องยาว ๆ — เจอจริง 11 มิ.ย.)
     const seconds = bytes.length / 32000;
-    const cap = Math.min(700, Math.max(400, Math.round(seconds * 16)));
+    const cap = Math.min(700, Math.max(80, Math.round(seconds * 16)));
     const r = await fetch(CONFIG.openrouterBaseUrl.replace(/\/$/, '') + '/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + CONFIG.openrouterApiKey },
@@ -152,9 +154,10 @@ async function transcribeWithOpenRouter(bytes, draftText, appleNoSpeech) {
     const hitCeiling = outTokens >= cap - 10;
     let text = sanitizeTranscript(rawText);
 
-    // ── ทิ้งของหลอน (ลูปชนเพดาน / ทวน prompt / timestamp ล้วน / ยีลด์ต่ำ) ──
-    if (looksLikeHallucination(text || rawText, hitCeiling, outTokens)) {
-      log(`🚫 ทิ้งชิ้นนี้ — โมเดลหลอน${hitCeiling ? ' (ลูปชนเพดาน ' + outTokens + ' tok)' : ' (ทวน prompt/timestamp)'} เสียง ${seconds.toFixed(0)}s ไม่ชัดพอ`);
+    // ── ทิ้งของหลอน (ลูปชนเพดาน / ทวน prompt / timestamp ล้วน / ยีลด์ต่ำ / แต่งเรื่องหนาแน่นเกินจริง) ──
+    if (looksLikeHallucination(text || rawText, hitCeiling, outTokens, seconds)) {
+      log(`🚫 ทิ้งชิ้นนี้ — โมเดลหลอน${hitCeiling ? ' (ลูปชนเพดาน ' + outTokens + ' tok)' : ''} เสียง ${seconds.toFixed(0)}s`);
+      lastGoodText = '';   // ล้างบริบทต่อเนื่อง — กันเรื่องปลอม/ขยะลามไปชิ้นถัดไป (เจอจริง 11 มิ.ย.)
       text = '';
     } else if (appleNoSpeech && text.length < 25) {
       // Apple ยืนยันว่าเงียบ + Google ได้คำสั้นทั่วไป (เช่น "สวัสดีครับ") = หลอนจากความเงียบ → ทิ้ง
@@ -187,6 +190,7 @@ async function transcribeWithGemini(bytes) {
   log('🎧 กำลังถอดเสียง (Gemini)', `${(bytes.length / 1024 | 0)}KB ...`);
   try {
     const t0 = Date.now();
+    const seconds = bytes.length / 32000;
     const r = await fetch(`${CONFIG.geminiBaseUrl}/${CONFIG.geminiSttModel}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': CONFIG.geminiApiKey },
@@ -207,7 +211,7 @@ async function transcribeWithGemini(bytes) {
     let text = (d.candidates?.[0]?.content?.parts?.map(p => p.text).join('') || '').trim();
     const gTokens = d.usageMetadata?.candidatesTokenCount || 0;
     text = sanitizeTranscript(text);
-    if (looksLikeHallucination(text, false, gTokens)) text = '';
+    if (looksLikeHallucination(text, false, gTokens, seconds)) { text = ''; lastGoodText = ''; }
     else if (text) lastGoodText = text;
     log(`✅ ถอดได้ (Gemini ${Date.now() - t0}ms):`, text ? `"${text}"` : '(ไม่มีข้อความ)');
     return { text };

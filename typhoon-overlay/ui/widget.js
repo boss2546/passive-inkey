@@ -147,11 +147,15 @@ function fireChunk(isFinal = false) {
   ring.dropBefore(endSample - ov - TARGET_SR);
   const dur = (samples.length / TARGET_SR).toFixed(1);
 
-  // silence gate: ชิ้นเงียบสนิทไม่ต้องยิง API/เขียนไฟล์ (ประหยัดเงิน+ดิสก์+แบต)
-  // เกณฑ์ต่ำมากโดยตั้งใจ — เสียงพูดเบา/ไกลไมค์ยังผ่านเสมอ ตัดเฉพาะ "ไม่มีสัญญาณจริง"
-  if (CFG.silenceSkip && peakLevel(samples) < (CFG.silenceThreshold || 0.0025)) {
-    window.api.log(`🔇 ข้ามชิ้นเงียบ ${dur}s (peak < เกณฑ์ — ไม่ยิง API)`);
-    return queue;
+  // silence gate 2 ด่าน: (1) พีค = เงียบสนิท (2) VAD = มีแต่เสียงห้อง/ฮัม ไม่มีจังหวะพูด
+  // สำคัญมาก: ความเงียบที่หลุดไปถึงโมเดล = โมเดลแต่งบทพูดปลอมจาก sttContext (เจอจริง 11 มิ.ย.)
+  if (CFG.silenceSkip) {
+    const pk = peakLevel(samples);
+    const ar = activityRatio(samples, TARGET_SR);
+    if (pk < (CFG.silenceThreshold || 0.0025) || ar < (CFG.vadMinActiveRatio || 0.015)) {
+      window.api.log(`🔇 ข้ามชิ้น ${dur}s — ไม่พบเสียงพูด (peak ${pk.toFixed(3)} · เฟรมพูด ${(ar * 100).toFixed(1)}% — ไม่ยิง API)`);
+      return queue;
+    }
   }
 
   window.api.log(`✂️ ตัดช่วงเสียง ${dur}s${isFinal ? ' (ชิ้นท้าย)' : ''} → เข้าคิวถอด`);

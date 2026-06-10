@@ -60,7 +60,8 @@ ipcMain.handle('get-config', () => ({
   overlapSec: CONFIG.overlapSec,
   firstFireSec: CONFIG.firstFireSec,
   silenceSkip: CONFIG.silenceSkip,
-  silenceThreshold: CONFIG.silenceThreshold
+  silenceThreshold: CONFIG.silenceThreshold,
+  vadMinActiveRatio: CONFIG.vadMinActiveRatio
 }));
 
 // แตะหน้าจอเต็ม = เริ่มทั้งเสียง (renderer) + จอ (main)

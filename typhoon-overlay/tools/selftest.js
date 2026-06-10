@@ -59,6 +59,10 @@ ok('Halluc: ทวน prompt → ทิ้ง', F.looksLikeHallucination('ถอ
 ok('Halluc: เลขเกินครึ่ง → ทิ้ง', F.looksLikeHallucination('0012345678900123456789 ค', false) === true);
 ok('Halluc: ยีลด์ต่ำ → ทิ้ง', F.looksLikeHallucination('มันไม่น่าจะใช่', false, 880) === true);
 ok('Halluc: ข้อความปกติรอด', F.looksLikeHallucination('วันนี้ไปทำงานมาเหนื่อยมาก', false, 50) === false);
+// 🆕 ความหนาแน่นเกินจริง (เคสจริง 11 มิ.ย.: เสียง 4.9s → 550 ตัว = โมเดลแต่งเรื่องจาก sttContext)
+ok('Halluc: 5s ได้ 400 ตัว → ทิ้ง (แต่งเรื่อง)', F.looksLikeHallucination('ก'.repeat(400), false, 100, 5) === true);
+ok('Halluc: 30s ได้ 350 ตัว → รอด (พูดเร็วปกติ)', F.looksLikeHallucination('ก'.repeat(350), false, 100, 30) === false);
+ok('Halluc: ไม่ส่ง seconds → กฎใหม่ไม่ทำงาน (เข้ากันได้เดิม)', F.looksLikeHallucination('ก'.repeat(400), false, 100) === false);
 
 // sanitize รวม: ลำดับถูก (chain → loop → status)
 eq('Sanitize: รวมทุกชั้น', F.sanitizeTranscript('ข้อความที่ถอดได้ 00:01 00:02 ไปต่อ ฮ่าๆๆๆๆๆๆ'), 'ไปต่อ ฮ่าๆๆ');
@@ -110,9 +114,33 @@ ok('DSP: downsample 48k→16k ยาว 1/3', Math.abs(dsp.downsample(new Float3
   const blob = dsp.encodeWAV(new Float32Array([0, 0.5, -0.5]), 16000);
   ok('WAV: ขนาด = 44 + samples×2', blob.size === 44 + 3 * 2);
 }
-// 🆕 peakLevel (silence gate เฟส 3)
+// 🆕 peakLevel (silence gate ด่าน 1)
 ok('DSP: peakLevel เงียบ', dsp.peakLevel(new Float32Array(100)) === 0);
 ok('DSP: peakLevel มีเสียง', Math.abs(dsp.peakLevel(new Float32Array([0.01, -0.4, 0.2])) - 0.4) < 1e-6);
+// 🆕 activityRatio (silence gate ด่าน 2 — VAD · เคสจริง 11 มิ.ย.: เสียงห้องหลุดไปให้โมเดลแต่งเรื่อง)
+{
+  const SR = 16000;
+  // เงียบสนิท 2 วิ → 0
+  ok('VAD: เงียบสนิท = 0', dsp.activityRatio(new Float32Array(SR * 2), SR) === 0);
+  // เสียงฮัมคงที่ (แอร์/พัดลม) ดังพอผ่านด่านพีค แต่ไม่มีจังหวะพูด → ต้องถูกมองว่าไม่พูด
+  const hum = new Float32Array(SR * 2);
+  for (let i = 0; i < hum.length; i++) hum[i] = 0.01 * Math.sin(i * 0.05);
+  ok('VAD: เสียงฮัมคงที่ < 1.5%', dsp.activityRatio(hum, SR) < 0.015);
+  // เสียงพูดจำลอง: เงียบสลับช่วงดังเป็นจังหวะ (30% ของเวลา) → ratio สูงชัดเจน
+  const speech = new Float32Array(SR * 2);
+  for (let i = 0; i < speech.length; i++) {
+    const inBurst = (i % SR) < SR * 0.3;                       // พูด 0.3 วิ ทุก 1 วิ
+    speech[i] = inBurst ? 0.15 * Math.sin(i * 0.3) : 0.001 * Math.sin(i * 0.05);
+  }
+  ok('VAD: เสียงพูดเป็นจังหวะ > 15%', dsp.activityRatio(speech, SR) > 0.15);
+  // เสียงพูดเบามาก (ไกลไมค์) บนพื้นเงียบ → ยังต้องผ่าน (ห้ามตัดเสียงพูดจริงทิ้ง)
+  const far = new Float32Array(SR * 2);
+  for (let i = 0; i < far.length; i++) {
+    const inBurst = (i % SR) < SR * 0.3;
+    far[i] = inBurst ? 0.012 * Math.sin(i * 0.3) : 0.0005 * Math.sin(i * 0.05);
+  }
+  ok('VAD: พูดเบา/ไกลไมค์ ยังผ่าน', dsp.activityRatio(far, SR) >= 0.015);
+}
 
 /* ═══════════ สรุป ═══════════ */
 console.log(`\n${fail === 0 ? '✅' : '❌'} selftest: ผ่าน ${pass} · พัง ${fail}`);

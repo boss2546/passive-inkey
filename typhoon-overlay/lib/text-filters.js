@@ -60,13 +60,17 @@ function sanitizeTranscript(text) {
 /* ----- ตรวจ "ของหลอน" — คืน true = ทิ้งทั้งชิ้น -----
  * เคสที่เจอจริง: ลูปจนชนเพดาน token · ทวน prompt กลับมา · timestamp ล้วน ·
  * ยีลด์ต่ำ (token เยอะแต่เนื้อนิดเดียว เช่น 880 tok → ข้อความ 10 ตัว — 8 มิ.ย.) */
-function looksLikeHallucination(text, hitCeiling, outTokens = 0) {
+function looksLikeHallucination(text, hitCeiling, outTokens = 0, seconds = 0) {
   if (hitCeiling) return true;
   if (!text) return false;
   if (/ถอดเสียงพูด|ห้ามใส่หัวข้อ|ห้ามทวน|เลขเวลา|timestamp|^กติกา|ข้อมูลอ้างอิง|ถ้อยคำก่อนหน้า/.test(text)) return true;
   const digitRatio = (text.replace(/[^0-9]/g, '').length) / Math.max(1, text.length);
   if (digitRatio > 0.5) return true;
   if (outTokens >= 200 && text.length < 50) return true;
+  // 🆕 ความหนาแน่นเกินจริง (เจอจริง 11 มิ.ย.): เสียง 4.9s แต่ถอดได้ ~550 ตัว = โมเดล "แต่งเรื่อง"
+  // จาก sttContext (ชื่อคน/ศัพท์ครบทุกคำ) — พูดไทยเร็วสุด ~15 ตัว/วิ · เกณฑ์ 35 ตัว/วิ เผื่อ 2 เท่ากว่า
+  // อันตรายเป็นพิเศษเพราะ rolling context จะป้อนเรื่องปลอมให้ชิ้นถัดไปแต่งต่อเนื่องทั้งเซสชัน
+  if (seconds > 0 && text.length > Math.max(60, seconds * 35)) return true;
   return false;
 }
 
