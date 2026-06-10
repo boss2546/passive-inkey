@@ -21,6 +21,7 @@ const TARGET_SR = 16000;                        // sample rate ปลายท�
 let audioCtx, mediaStream, srcNode, procNode;
 let recording = false, screenOn = false;
 let ring = null, fireTimer = null, prevEndSample = 0, fullText = '';
+let queue = Promise.resolve();   // คิวถอดเสียง: ชิ้นต่อชิ้นตามลำดับ (กัน API ช้าแล้วผลกลับสลับเวลา)
 
 const two = n => String(n).padStart(2, '0');
 const nowHM = () => { const d = new Date(); return two(d.getHours()) + ':' + two(d.getMinutes()); };
@@ -133,19 +134,30 @@ async function stopAudio() {
   } catch (e) {}
 }
 
-// ตัดช่วงเสียง [ครั้งก่อน − overlap , ตอนนี้] แล้วส่งถอด
-async function fireChunk(isFinal = false) {
-  if (!ring || ring.length === 0) return;
+// ตัดช่วงเสียง [ครั้งก่อน − overlap , ตอนนี้] แล้วเข้าคิวส่งถอด
+// คิวสำคัญ: ถ้า API ช้ากว่า intervalSec ชิ้นถัดไปต้อง "รอ" ไม่ใช่แซง — ไม่งั้นข้อความเรียงผิดเวลา
+function fireChunk(isFinal = false) {
+  if (!ring || ring.length === 0) return queue;
   const ov = CFG.overlapSec * TARGET_SR;
   const endSample = ring.base + ring.total;
   const startSample = Math.max(0, (prevEndSample ? prevEndSample - ov : 0));
-  if (endSample - startSample < TARGET_SR) return; // สั้นกว่า 1 วิ ข้าม
-  const samples = ring.slice(startSample, endSample);
+  if (endSample - startSample < TARGET_SR) return queue; // สั้นกว่า 1 วิ ข้าม
+  const samples = ring.slice(startSample, endSample);    // ตัด "ตอนนี้" (ก่อนเข้าคิว — เวลาตรง)
   prevEndSample = endSample;
   ring.dropBefore(endSample - ov - TARGET_SR);
   const dur = (samples.length / TARGET_SR).toFixed(1);
-  window.api.log(`✂️ ตัดช่วงเสียง ${dur}s${isFinal ? ' (ชิ้นท้าย)' : ''} → ส่งถอด`);
-  await transcribe(encodeWAV(samples, TARGET_SR));
+
+  // silence gate: ชิ้นเงียบสนิทไม่ต้องยิง API/เขียนไฟล์ (ประหยัดเงิน+ดิสก์+แบต)
+  // เกณฑ์ต่ำมากโดยตั้งใจ — เสียงพูดเบา/ไกลไมค์ยังผ่านเสมอ ตัดเฉพาะ "ไม่มีสัญญาณจริง"
+  if (CFG.silenceSkip && peakLevel(samples) < (CFG.silenceThreshold || 0.0025)) {
+    window.api.log(`🔇 ข้ามชิ้นเงียบ ${dur}s (peak < เกณฑ์ — ไม่ยิง API)`);
+    return queue;
+  }
+
+  window.api.log(`✂️ ตัดช่วงเสียง ${dur}s${isFinal ? ' (ชิ้นท้าย)' : ''} → เข้าคิวถอด`);
+  const wav = encodeWAV(samples, TARGET_SR);
+  queue = queue.then(() => transcribe(wav)).catch(() => {});  // ต่อคิวเสมอ แม้ชิ้นก่อน error
+  return queue;
 }
 
 // ส่ง WAV ให้ main ถอด → รวมข้อความ → โชว์ + เขียนไฟล์
@@ -155,10 +167,13 @@ async function transcribe(wav) {
   if (res.error) { sub.textContent = 'ผิดพลาด'; return; }
   if (res.text) {
     const before = fullText;
-    fullText = mergeText(fullText, res.text);
+    const merged = mergeText(fullText, res.text);
+    const delta = merged.slice(before.length);             // เฉพาะข้อความใหม่ (ตัด overlap แล้ว)
+    if (delta.trim()) window.api.appendTranscript(delta);   // ต่อท้ายไฟล์รายชั่วโมง
+    // จำกัดหน่วยความจำ: เก็บท้าย ๆ พอ (จอโชว์ 220 ตัว · merge เทียบ ≤300 ตัว)
+    // เดิมโตไม่จำกัด — อัดทั้งวัน = สตริงหลายแสนตัวค้างใน RAM
+    fullText = merged.length > 8000 ? merged.slice(-4000) : merged;
     renderText();
-    const delta = fullText.slice(before.length);          // เฉพาะข้อความใหม่ (ตัด overlap แล้ว)
-    if (delta.trim()) window.api.appendTranscript(delta);  // ต่อท้ายไฟล์รายชั่วโมง
     sub.textContent = 'อัปเดต ' + nowHM();
   }
 }

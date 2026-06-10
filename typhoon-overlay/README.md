@@ -1,92 +1,162 @@
 # KEY — Lifelog Capture 🎙️🖥️
 
 > Capture layer ของโปรเจกต์ KEY (เส้นทางสู่ digital twin)
+> แอป Electron หน้าต่างเดียว โปร่งใส ลอยมุมล่างขวา · **บันทึกชีวิตอัตโนมัติ: เสียง + หน้าจอ**
+> → ถอดเป็นข้อความด้วย AI (Gemini/Typhoon/Apple) เก็บลงเครื่องแยกวัน/ชั่วโมง
 
-แอป desktop หน้าต่างเดียว โปร่งใส ลอยมุมล่างขวา · **บันทึกชีวิตอัตโนมัติ: เสียง + หน้าจอ** ต่อเนื่อง
-→ ถอดเป็นข้อความด้วย **Typhoon ASR** (เสียง) และ **Typhoon OCR** (หน้าจอ) · เก็บลงเครื่องแยกตามวัน/ชั่วโมง
+เอกสารนี้เขียนให้ "คนที่มาทำต่อ" อ่านจบแล้วแก้โค้ดได้เลย — อ่านตามลำดับหัวข้อ
 
 ---
 
-## ⚙️ ตั้งค่าก่อนรัน
-ครั้งแรก (โคลนจาก git): คัดลอกแม่แบบก่อน เพราะ `config.js` ตัวจริงถูก gitignore (มี API key):
-```bash
-cp config.example.js config.js
-```
-แล้วแก้ไฟล์ **`config.js`** (ที่เดียวจบ — ไม่มีหน้าตั้งค่าใน UI):
-```js
-apiKey: 'ใส่ Typhoon API key',   // จำเป็น
-intervalSec: 60, overlapSec: 15, // เสียง
-screenCaptureSec: 3, ocrMaxPerMin: 18, // จอ
-```
-ขอ key ฟรี: playground.opentyphoon.ai/api-key
+## 1. เริ่มรันใน 3 นาที
 
-## ▶️ รัน (ต้องมี Node 20 — ห้ามใช้ Node ใหม่กว่านี้ ดูหมายเหตุ)
 ```bash
-nvm use 20
+cd typhoon-overlay
+cp config.example.js config.js     # ครั้งแรกเท่านั้น แล้วใส่ API key ในไฟล์
+nvm use 20                         # ต้อง Node 20 (ดูหมายเหตุท้ายไฟล์)
 npm install
 npm start
 ```
-ครั้งแรก macOS ขอสิทธิ์ **ไมโครโฟน** + **Screen Recording** → อนุญาตทั้งคู่
-(ถ้าเพิ่งอนุญาต Screen Recording ต้องปิดแล้ว `npm start` ใหม่)
+- ครั้งแรก macOS ขอสิทธิ์ **ไมโครโฟน** + **Screen Recording** → อนุญาตทั้งคู่ (Screen Recording ต้องปิดแอปเปิดใหม่)
+- หรือดับเบิลคลิก `KEY.app` (โฟลเดอร์บนสุด) = เปิด Terminal รัน `start-key.command` ให้เอง
+- ขอ Typhoon key ฟรี: playground.opentyphoon.ai/api-key
 
-## 🧩 โครงสร้างโค้ด (แยกตามหน้าที่)
+**ก่อน commit ทุกครั้ง:** `node tools/selftest.js` ต้องขึ้น ✅ ทั้งหมด
+
+## 2. แอปทำงานยังไง (ภาพรวม 1 นาที)
+
+```
+ ┌─ Renderer (วิดเจ็ต) ──────────────┐      ┌─ Main (Node) ─────────────────────┐
+ │ ไมค์ → ScriptProcessor            │ IPC  │                                   │
+ │  → downsample 16kHz → RollingBuf  │────► │ transcribe: เก็บ .wav → asr.js     │
+ │  → ตัดชิ้นทุก intervalSec (+overlap)│      │  engine หลัก → (พัง) → Typhoon     │
+ │  → silence gate → encodeWAV       │ ◄────│  ← ข้อความที่กรองแล้ว               │
+ │  → mergeText ตัดซ้ำ → โชว์+ส่ง delta│────► │ append ลง audio-HH.md             │
+ └───────────────────────────────────┘      │                                   │
+                                            │ screen-recorder: probe เล็กทุก 3s │
+                                            │  จอเปลี่ยน → จับใหญ่ → ocr.js       │
+                                            │  → append ลง screen-HH.md         │
+                                            └───────────────────────────────────┘
+```
+
+หลักการ 3 ข้อที่ห้ามฝ่า:
+1. **เรียก API จากฝั่ง Main เท่านั้น** (Node — ไม่ติด CORS, key ไม่หลุดเข้า renderer)
+2. **Renderer ไม่เห็นความลับ** — `get-config` ส่งเฉพาะ field ที่วิดเจ็ตใช้ (ดู main.js)
+3. **ตรรกะข้อความเป็นฟังก์ชันเพียว** อยู่ใน `lib/text-filters.js` + `ui/merge.js` — เทสได้ด้วย node ล้วน
+
+## 3. โครงไฟล์ (ใครทำอะไร)
+
 ```
 typhoon-overlay/
-├─ config.js            # ⚙️ ค่าตั้งทั้งหมด (แก้ที่นี่) + OCR_PROMPT + ขนาดวิดเจ็ต
-├─ main.js              # จุดเริ่ม — วงจรชีวิต + ต่อสาย IPC เท่านั้น
-├─ preload.js           # สะพาน IPC (contextBridge) → window.api.*
+├─ config.js            ⚙️ ค่าตั้ง + key (gitignore — ห้าม commit) · แก้พฤติกรรมเริ่มที่นี่
+├─ config.example.js       แม่แบบ (โครงตรงกับ config.js เสมอ — แก้ config ต้อง sync ไฟล์นี้)
+├─ main.js              จุดเริ่ม: วงจรชีวิตแอป + ต่อสาย IPC เท่านั้น (ตรรกะจริงอยู่ lib/)
+├─ preload.js           สะพาน IPC (contextBridge) → window.api.* — เปิดเท่าที่จำเป็น
 │
-├─ lib/                 # ── ฝั่ง Main (Node) แยกตามหน้าที่ ──
-│  ├─ logger.js         #   log กลาง (พิมพ์ลง Terminal)
-│  ├─ storage.js        #   อ่าน/เขียนไฟล์ทั้งหมด (wav/jpg/.md)
-│  ├─ asr.js            #   ถอดเสียงผ่าน Typhoon ASR API
-│  ├─ ocr.js            #   OCR ภาพผ่าน Typhoon OCR API
-│  ├─ screen-recorder.js#   จับหน้าจอ + ตรวจการเปลี่ยน + คุม rate limit
-│  └─ windows.js        #   สร้าง/จัดการหน้าต่าง widget + prompt
+├─ lib/                 ── ฝั่ง Main ──
+│  ├─ logger.js            log กลาง [เวลา] ลง Terminal
+│  ├─ storage.js           อ่าน/เขียนไฟล์ทั้งหมด (wav/jpg/.md) + ลบไฟล์เก่า (keepDays)
+│  ├─ text-filters.js      🧪 ตัวกรองข้อความถอด (timestamp/ลูป/ของหลอน) — ฟังก์ชันเพียว
+│  ├─ asr.js               ยิง API ถอดเสียง 4 เครื่องยนต์ + fallback + ตัวนับเงิน
+│  ├─ ocr.js               ยิง API OCR ภาพ
+│  ├─ screen-recorder.js   จับจอ 2 ขั้น (probe เล็ก→ใหญ่) + คุม rate limit
+│  └─ windows.js           สร้าง/จัดการหน้าต่าง widget + prompt
 │
-├─ widget.html          # ── ฝั่ง Renderer ── โครงวิดเจ็ต (โหลด ui/*)
-├─ prompt.html          #   โครงหน้าจอเต็ม (โหลด ui/*)
-├─ ui/
-│  ├─ widget.css        #   สไตล์วิดเจ็ต
-│  ├─ audio-dsp.js      #   RollingBuffer / downsample / encodeWAV
-│  ├─ merge.js          #   mergeText (ตัด overlap)
-│  ├─ widget.js         #   ตรรกะวิดเจ็ต (UI + อัดเสียง + chunk)
-│  ├─ prompt.css        #   สไตล์หน้าจอเต็ม
-│  └─ prompt.js         #   ตรรกะหน้าจอเต็ม
+├─ ui/                  ── ฝั่ง Renderer (โหลดเรียงตาม widget.html) ──
+│  ├─ audio-dsp.js         🧪 RollingBuffer / downsample / encodeWAV / peakLevel
+│  ├─ merge.js             🧪 mergeText ตัด overlap (รู้จักป้ายผู้พูด)
+│  ├─ widget.js            ตรรกะวิดเจ็ต: UI + อัดเสียง + คิวถอดตามลำดับ
+│  ├─ prompt.js            หน้าจอเต็ม "แตะเพื่อเริ่ม"
+│  └─ *.css
 │
-├─ test-api.js          # ทดสอบ API จริง (ASR + OCR)  →  node test-api.js
-└─ recordings/          # ไฟล์ที่เก็บ (สร้างอัตโนมัติ)
+├─ tools/selftest.js    🧪 เทสถาวรของไฟล์ที่มีเครื่องหมาย 🧪 — node tools/selftest.js
+├─ widget.html · prompt.html
+├─ start-key.command    รันพร้อม log สด (KEY.app เรียกไฟล์นี้)
+└─ recordings/          ไฟล์ที่เก็บ (gitignore — ข้อมูลส่วนตัว ห้ามขึ้น git เด็ดขาด)
+   └─ 2026-06-10/
+      audio/14/14-05-32.wav   screen/14/14-05-30.jpg   ← ไฟล์ดิบ
+      audio-14.md             screen-14.md             ← ข้อความถอด (รายชั่วโมง)
 ```
 
-## 🔄 หลักการแยกโค้ด
-- **main.js บางมาก** — แค่วงจรชีวิต + IPC · ตรรกะจริงอยู่ในโมดูล `lib/*`
-- **เรียก API ในฝั่ง Main เท่านั้น** (Node) → ไม่ติด CORS
-- **renderer แยก CSS/JS ออกจาก HTML** · จัดกลุ่มตามหน้าที่ (DSP / merge / UI)
-- แก้พฤติกรรม → ดู `config.js` ก่อน · แก้การเก็บไฟล์ → `lib/storage.js` · แก้ UI → `ui/`
+## 4. เส้นทางข้อมูลเสียง (ละเอียด — แก้บั๊กเสียงให้ไล่ตามนี้)
 
-## 📂 โครงไฟล์ที่เก็บ (รายวัน → รายชั่วโมง · แยกไฟล์จริง vs ข้อความ)
+1. `widget.js startAudio()` — ขอไมค์ → AudioContext → ScriptProcessor 4096 samples
+2. ทุก callback: `downsample()` ลง 16kHz → `ring.push()` (RollingBuffer ใช้ **index สัมบูรณ์** — `base` คือจำนวน sample ที่ถูกทิ้งไปแล้ว ดังนั้น slice ด้วยตำแหน่งเดิมได้เสมอ)
+3. ทุก `intervalSec` วิ: `fireChunk()` ตัดช่วง `[prevEnd − overlapSec, ตอนนี้]`
+   - **silence gate**: `peakLevel < silenceThreshold` → ข้ามทั้งชิ้น (ไม่ยิง API ไม่เขียนไฟล์)
+   - ผ่าน → `encodeWAV` → **เข้าคิว** `queue = queue.then(...)` — คิวบังคับชิ้นเรียงตามเวลาเสมอ แม้ API ช้ากว่า interval (ไม่งั้นผลกลับสลับ ข้อความเรียงผิด)
+4. ฝั่ง main `transcribe` handler: `storage.saveAudio()` เก็บ .wav → `asr.transcribeAudio()`
+5. `asr.js` เลือกเครื่องยนต์ตาม `config.asrEngine`:
+   - `openrouter` (ใช้อยู่) → Gemini ผ่าน OpenRouter · แนบบริบท (`sttContext` + ข้อความก่อนหน้า `lastGoodText`) · `temperature 0` · เพดาน token ตามความยาวเสียง
+   - ทุกเครื่องยนต์: ผลผ่าน `sanitizeTranscript()` แล้วเช็ค `looksLikeHallucination()` — ของหลอนทิ้งทั้งชิ้น
+   - เครื่องยนต์หลักล้มเหลว → **fallback Typhoon อัตโนมัติเสมอ** (log `↩️`)
+6. กลับมา renderer: `mergeText(fullText, ใหม่)` ตัดส่วนทับซ้อน → `delta` (เฉพาะส่วนงอก) ส่งไป append ไฟล์ `audio-HH.md` → จอโชว์ท้ายข้อความ
+   - `fullText` ถูก trim เหลือท้าย 4,000 ตัวเมื่อเกิน 8,000 (กัน RAM บวมตอนอัดทั้งวัน — ปลอดภัยเพราะ merge เทียบแค่ ≤300 ตัวท้าย)
+
+## 5. เส้นทางข้อมูลหน้าจอ
+
+ทุก `screenCaptureSec` (3s): จับภาพ **เล็ก** `screenProbeDim` (320px — เบาเครื่อง) → ลายเซ็น 32×32 เทา → เทียบ `diffScore` กับครั้งที่ OCR ล่าสุด
+- เปลี่ยนพอ (≥ `screenChangeThreshold`) หรือนิ่งครบ `ocrHeartbeatSec` → จับภาพ **ใหญ่** `ocrImageDim` → เก็บ .jpg → ส่ง OCR → append `screen-HH.md`
+- เพดาน `ocrMaxPerMin` ครั้ง/นาที (sliding window — API จริง 20/นาที)
+- จับเฉพาะ **จอหลัก** (ข้อจำกัดปัจจุบัน — ดูหัวข้อ 9)
+
+## 6. Config reference (ทุกค่าใน config.js)
+
+| กลุ่ม | ค่า | ความหมาย / ค่าที่ใช้อยู่ |
+|---|---|---|
+| API | `apiKey` `baseUrl` | Typhoon (ใช้ถอด fallback + OCR) |
+| เสียง | `asrEngine` | `openrouter` (ใช้อยู่) · `gemini` ตรง · `apple` ในเครื่อง · `typhoon` |
+| | `intervalSec` / `overlapSec` | 30 / 5 — ตัดชิ้น/ทับซ้อน (วินาที) |
+| | `firstFireSec` | 5 — ชิ้นแรกเร็วพิเศษให้รู้สึกเรียลไทม์ |
+| | `silenceSkip` / `silenceThreshold` | ข้ามชิ้นเงียบสนิท (peak < 0.0025) ไม่ยิง API |
+| บริบท | `sttContext` | "พจนานุกรมผู้พูด" — ยิ่งตรงชีวิตจริง สะกดชื่อยิ่งถูก |
+| | `sttRollingContext` / `sttRollingChars` | แนบท้ายข้อความก่อนหน้า 220 ตัว ให้ถอดต่อเนื่อง |
+| | `speakerDiarization` | ป้าย "บอส:" หน้าประโยค (merge.js รองรับป้ายแล้ว) |
+| | `appleDraftAssist` | ปิดอยู่ — เปิด = Apple ถอดร่างก่อนส่งช่วยโมเดล |
+| จอ | `screenCaptureSec` `screenChangeThreshold` `screenProbeDim` | จังหวะ/เกณฑ์/ขนาด probe |
+| | `ocrMaxPerMin` `ocrHeartbeatSec` `ocrImageDim` | เพดาน/กันพลาด/ขนาดภาพส่ง |
+| พฤติกรรม | `autoStartOnBoot` `promptOnWake` | เปิดตอนล็อกอิน / เด้งถามตอนตื่น |
+| | `keepDays` | 0 = เก็บตลอด · >0 = ลบโฟลเดอร์วันเก่ากว่านี้ตอนเปิดแอป |
+| OpenRouter | `openrouterModel` | `google/gemini-3-flash-preview` (เทสชนะ 8/8 — 9 มิ.ย.) |
+| | `openrouterProviders` | `google-ai-studio` (BYOK ฟรี 1,000 ครั้ง/วัน) → `google-vertex` (เครดิต) |
+| | `openrouterMaxTokens` | เพดานกันลูปเผา token (ของจริงคำนวณตามความยาวเสียงใน asr.js) |
+| Gemini | `geminiApiKey` ฯลฯ | สำรอง/nightly (บิล Google ยังปิด — รอจ่ายปลดเครดิต) |
+
+## 7. การเทส
+
+```bash
+node tools/selftest.js     # ตรรกะเพียวทั้งหมด: filters / merge / dsp — ต้อง ✅ ก่อน commit เสมอ
+npm start                  # เทสจริง: อัดพูด 1 นาที ดู log ใน Terminal + ไฟล์ใน recordings/
 ```
-recordings/2026-06-03/
-  audio/14/14-05-32.wav     screen/14/14-05-30.jpg     ← ไฟล์จริง
-  audio-14.md               screen-14.md               ← ข้อความถอด/OCR
-```
+จุดสังเกตใน log ตอนเทสจริง: `✂️ ตัด...เข้าคิวถอด` → `💰 รอบนี้ ฿...` → `✅ ถอดได้` · เงียบ = `🔇 ข้ามชิ้นเงียบ` · เครื่องยนต์หลักพัง = `↩️ ... fallback`
 
-## 🎙️ เครื่องยนต์ถอดเสียงสด (อัปเดต 8 มิ.ย. 2026)
-- **หลัก: OpenRouter → Gemini 2.5 Flash-Lite** — เติมเงินตามใช้ ~฿2.2/ชม.อัด · โมเดลเดียวกับ Gemini ตรง
-  มี "ตัวกันลูป" ในตัว (max_tokens 500 + ตัดอักษร/คำ/บรรทัดวนซ้ำ — flash-lite ชอบลูปตอนเจอเสียงหัวเราะ)
-- **ทางเลือก**: `'gemini'` ตรง (ดีสุด — รอจ่าย ฿719 ปลดเครดิต Google ฿32,764 แล้วย้ายไป Vertex) ·
-  `'apple'` hear on-device (ฟรี ไม่จำกัด แต่ตัดท่อนไม่ชัดทิ้ง · ขอสิทธิ์ Speech Recognition ครั้งแรก)
-- **สำรองอัตโนมัติ: Typhoon ASR API** — สลับให้เองเสมอเมื่อเครื่องยนต์หลักล้มเหลว (ดู log `↩️`)
-- สลับได้ที่ `config.js → asrEngine: 'openrouter' | 'gemini' | 'apple' | 'typhoon'`
+## 8. ปัญหาที่เคยเจอจริง + วิธีแก้ (สะสมไว้ อย่าลบ)
 
-## 🖥️ OCR หน้าจอ — ปรับความถี่อัตโนมัติ
-จับภาพทุก 3 วิ (ในเครื่อง) → ส่ง OCR **เฉพาะตอนจอเปลี่ยน** · คุมเพดาน 18 ครั้ง/นาที (กัน rate limit API 20/นาที)
+| อาการ | สาเหตุ/ทางแก้ |
+|---|---|
+| `Electron failed to install correctly` | ใช้ Node 24 — ต้อง **Node 20** (`nvm use 20`) · ล้าง `~/Library/Caches/electron` · mirror: `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/` |
+| ถอดออกมาเป็น timestamp เต็มไฟล์ | โมเดลเข้า "โหมดซับไตเติล" ตอนเจอเพลง/เสียงแวดล้อม — text-filters.js ดักแล้ว (รวม chain `00:00:00:01:` ที่เคยหลุด) |
+| ถอดวนซ้ำประโยคเดิมเป็นสิบรอบ | flash-lite เจอเสียงหัวเราะ/อุทาน — `collapseLoops` ยุบ + ชนเพดาน token = ทิ้งทั้งชิ้น |
+| ข้อความซ้ำสองรอบตรงรอยต่อชิ้น | ป้ายผู้พูด ("บอส:") ทำ merge ไม่แมตช์ — แก้แล้วใน merge.js v2 (เทียบแบบถอดป้าย) |
+| จอเต็มไม่เด้งตอนตื่น | ดู `promptOnWake` + powerMonitor ใน main.js |
+| Screen Recording อนุญาตแล้วยังจับไม่ได้ | ต้องปิดแอปเปิดใหม่หลังให้สิทธิ์ครั้งแรก |
+| `nvm use` เตือน prefix | `nvm use --delete-prefix v20.x --silent` |
 
-## การใช้งาน
-- หน้าจอเต็มเด้งตอนเปิดเครื่อง/ตื่นจากสลีป → **แตะที่ไหนก็ได้** = เริ่มทั้งเสียง+จอ
-- วิดเจ็ต: จุดสถานะ (ทึบ=อัด / กลวง=หยุด) · 🎙️ เสียง · 🖥️ จอ · 📁 ไฟล์ · ⌄ ย่อ · คลิกขวา = ออก
+## 9. หนี้ทางเทคนิค / งานต่อไป (เรียงตามคุ้ม)
 
-## ⚠️ หมายเหตุการติดตั้ง (เคยเจอจริง)
-- **ต้องใช้ Node 20 LTS** — Node 24 ทำ installer ของ Electron แตกไฟล์ไม่ผ่าน (`Electron failed to install correctly`)
-- ถ้าโหลด Electron ไม่ผ่าน: ล้าง `~/Library/Caches/electron` + ใช้ `ELECTRON_MIRROR=https://npmmirror.com/mirrors/electron/`
-- `nvm use` เตือนเรื่อง prefix → `nvm use --delete-prefix v20.x --silent`
+1. **อัพเกรด Electron** (31 หมด security support แล้ว) + ย้าย Node 22 LTS — เทส installer ก่อน (เคยพังเพราะ Node 24)
+2. **AudioWorklet แทน ScriptProcessor** (deprecated) — ย้าย DSP ออกจาก main thread ลื่นขึ้น
+3. **หลายจอ** — screen-recorder จับเฉพาะจอหลัก (`getPrimaryDisplay`)
+4. **Nightly pipeline** — ถอดละเอียดกลางคืนด้วยโมเดลใหญ่ (ดูเอกสารใน `../docs/`)
+5. **Voice ID** — จำเสียงเจ้าของเครื่องด้วย resemblyzer (มีแนวทางในเอกสาร `../docs/`)
+6. อัตราแลก USD→THB hardcode 36 ใน asr.js (ตัวเลขโชว์ใน log เท่านั้น ไม่กระทบเงินจริง)
+
+## 10. กติกาเรื่องความลับ/ความเป็นส่วนตัว (สำคัญสุดในไฟล์นี้)
+
+- `config.js` (มี API key + บริบทส่วนตัว) และ `recordings/` (เสียง/จอ/ข้อความชีวิตจริง) **gitignore แล้ว — ห้าม force add เด็ดขาด**
+- ห้าม hardcode key ในไฟล์อื่นทุกกรณี — ต้อง `require('./config')` เสมอ (เคยพลาดมาแล้วใน test script เก่า)
+- ไฟล์เสียงมีเสียงบุคคลอื่น — ระวังเรื่อง PDPA ถ้าจะแชร์/อัปโหลดที่ไหน
+- เคยมี key + recordings หลุดขึ้น GitHub (มิ.ย. 2026) — ล้าง history แล้ว + key เก่าต้อง rotate ทิ้ง
+
+---
+*ยกเครื่องครั้งใหญ่ 10 มิ.ย. 2026: แยก text-filters, merge v2 (ป้ายผู้พูด), คิวถอดตามลำดับ, silence gate, จับจอ 2 ขั้น, จำกัด RAM, whitelist config สู่ renderer, selftest ถาวร*

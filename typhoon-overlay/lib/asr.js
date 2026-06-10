@@ -85,60 +85,9 @@ const SPEAKER_RULE = `
   · ให้ป้ายผู้พูดต่อเนื่องกับ "ถ้อยคำก่อนหน้า" (คนเดิมใช้ป้ายเดิม)
   · ถ้ามีคนพูดคนเดียวทั้งคลิป ใส่ "บอส:" ครั้งเดียวพอ`;
 
-/* ตัวกรอง timestamp: เสียงเพลง/เสียงแวดล้อมทำให้โมเดลหลอนเป็น "โหมดซับไตเติล"
- * พ่น 00:01, 00:00:01.200 --> 00:00:02.400 ฯลฯ มาเต็มไฟล์ (เจอจริง 8 มิ.ย. ช่วง 11:00) */
-function stripTimestamps(text) {
-  let t = text;
-  // โมเดลทวนหัวข้อจาก prompt เดิม (ต้องตัดก่อน — บางทีเลขเวลาติดกับหัวข้อ "00:23ข้อความที่ถอดได้")
-  t = t.replace(/ข้อความที่ถอดได้:?/g, ' ');
-  // รูปแบบซับไตเติล "00:00:01.200 --> 00:00:02.400"
-  t = t.replace(/\d{1,2}:\d{2}(:\d{2})?([.,]\d{1,3})?\s*-->\s*(\d{1,2}:\d{2}(:\d{2})?([.,]\d{1,3})?)?/g, ' ');
-  // เลขเวลาลอย ๆ "00:35" หน้า/กลาง/ท้ายบรรทัด (ต้องล้อมด้วยช่องว่างเท่านั้น — ไม่แตะคำพูดจริง)
-  t = t.replace(/(^|\s)\d{1,2}:\d{2}(:\d{2})?([.,]\d{1,3})?(?=\s|$)/gm, ' ');
-  t = t.replace(/[ \t]{2,}/g, ' ');
-  return t.split('\n').map(s => s.trim()).filter(Boolean).join('\n');
-}
-
-/* ตัวกันลูป: flash-lite เจอเสียงหัวเราะ/เพลง/คำอุทานลาก ๆ จะถอดวนซ้ำไม่หยุด (เจอจริง 8 มิ.ย.)
- * ตัด 4 แบบ: อักษรเดียวรัว ("ฮ่าๆๆๆๆ") · คำซ้ำติดกัน ("อืม อืม อืม") ·
- *           วลียาวซ้ำติดกัน ("แล้วก็มีคนมานั่งข้างๆ"×60 — ไทยไม่เว้นวรรค คำเดียวยาวได้ 20+ ตัว) ·
- *           บรรทัดซ้ำติดกัน */
-function collapseLoops(text) {
-  let t = text;
-  t = t.replace(/(.)\1{5,}/g, '$1$1');               // อักษรเดียวซ้ำ >5 → เหลือ 2 (เช่น ฮ่าๆๆๆๆๆ)
-  t = t.replace(/(\S{1,40})(?:\s+\1){3,}/g, '$1$1');  // คำ/วลีซ้ำติดกัน ≥4 → เหลือ 2 (เก็บการย้ำเน้นปกติ)
-  t = t.replace(/(.{4,60}?)(?:\s*\1){3,}/g, '$1$1');  // วลีใด ๆ ซ้ำ ≥4 → เหลือ 2 (จับลูปจริงที่ซ้ำเป็นสิบ)
-  const out = [];
-  for (const ln of t.split('\n')) {                  // บรรทัดเดิมซ้ำติดกัน → เหลือ 1
-    if (out.length && out[out.length - 1].trim() === ln.trim()) continue;
-    out.push(ln);
-  }
-  return out.join('\n').trim();
-}
-
-/* กันโมเดลตอบประโยคบอกสถานะแทนค่าว่าง (ใช้ร่วมทุกเครื่องยนต์ตระกูล Gemini) */
-function stripStatusPhrase(text) {
-  if (text.length < 40 && /ไม่มีเสียง|ไม่ได้ยิน|เงียบ|no speech/i.test(text)) return '';
-  return text;
-}
-
-/* รวมตัวกรองทั้งหมด — ลำดับสำคัญ: ตัด timestamp ก่อน แล้วค่อยยุบลูป แล้วเช็คประโยคสถานะ */
-function sanitizeTranscript(text) {
-  return stripStatusPhrase(collapseLoops(stripTimestamps(text)));
-}
-
-/* ตรวจ "ของหลอน" — flash-lite ตอนเสียงไม่ชัดชอบ: ลูปจนชนเพดาน · ทวน prompt · พ่น timestamp ล้วน
- * คืน true = ทิ้งทั้งชิ้น (เก็บไว้เป็นขยะไม่มีประโยชน์) */
-function looksLikeHallucination(text, hitCeiling, outTokens = 0) {
-  if (hitCeiling) return true;                                   // ชนเพดาน = ลูปแน่นอน → ทิ้ง
-  if (!text) return false;
-  if (/ถอดเสียงพูด|ห้ามใส่หัวข้อ|ห้ามทวน|เลขเวลา|timestamp|^กติกา|ข้อมูลอ้างอิง|ถ้อยคำก่อนหน้า/.test(text)) return true; // ทวน prompt
-  const digitRatio = (text.replace(/[^0-9]/g, '').length) / Math.max(1, text.length);
-  if (digitRatio > 0.5) return true;                             // ครึ่งหนึ่งเป็นตัวเลข = timestamp หลอน
-  // ลูปยีลด์ต่ำ: พ่น token เยอะแต่เนื้อหลังกรองนิดเดียว (เช่น 880 tok → "มันไม่น่าจะใช่" — เจอจริง 8 มิ.ย.)
-  if (outTokens >= 200 && text.length < 50) return true;
-  return false;
-}
+/* ตัวกรองข้อความทั้งหมด (timestamp/ลูป/ประโยคสถานะ/ตรวจของหลอน)
+ * ย้ายไป lib/text-filters.js แล้ว (10 มิ.ย.) — แก้กฎกรองที่นั่น + รัน node tools/selftest.js */
+const { sanitizeTranscript, looksLikeHallucination } = require('./text-filters');
 
 /* ----- บริบท: ทำให้โมเดล "รู้ภาพรวม" + ถอดต่อเนื่อง (กันเดาชื่อใหม่ทุกชิ้น) ----- */
 let lastGoodText = '';     // ข้อความดีรอบล่าสุด (ใช้เป็นบริบทต่อเนื่องของชิ้นถัดไป)
@@ -361,14 +310,4 @@ async function transcribeAudio(bytes, wavPath) {
   return transcribeWithTyphoon(bytes);
 }
 
-module.exports = {
-  transcribeAudio,
-  // ── เปิดให้สคริปต์เทส/จูนเรียกตรรกะจริงได้ (ไม่กระทบ production) ──
-  _internals: {
-    buildLivePrompt, sanitizeTranscript, looksLikeHallucination,
-    transcribeWithApple, hearAvailable,
-    setLastGoodText: (t) => { lastGoodText = t; },
-    getLastGoodText: () => lastGoodText,
-    resetContext: () => { lastGoodText = ''; }
-  }
-};
+module.exports = { transcribeAudio };

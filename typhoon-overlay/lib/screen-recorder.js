@@ -29,15 +29,16 @@ function isOn() { return on; }
 
 /* ----- ภายใน ----- */
 
-// จับภาพหน้าจอหลัก ย่อให้ด้านยาวสุด ≤ ocrImageDim → คืน NativeImage
-async function captureThumbnail() {
+// จับภาพหน้าจอหลัก ย่อให้ด้านยาวสุด ≤ maxDim → คืน NativeImage
+// เรียก 2 ขนาด: เล็ก (probe เช็คจอเปลี่ยน — ทุก 3 วิ ต้องถูก) · ใหญ่ (ส่ง OCR — นาน ๆ ครั้ง)
+async function captureThumbnail(maxDim) {
   const disp = screen.getPrimaryDisplay();
   const sf = disp.scaleFactor || 1;
   let w = Math.round(disp.size.width * sf);
   let h = Math.round(disp.size.height * sf);
   const longest = Math.max(w, h);
-  if (longest > CONFIG.ocrImageDim) {
-    const s = CONFIG.ocrImageDim / longest;
+  if (longest > maxDim) {
+    const s = maxDim / longest;
     w = Math.round(w * s); h = Math.round(h * s);
   }
   const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: w, height: h } });
@@ -69,19 +70,24 @@ function canOcrNow() {
   return ocrTimes.length < CONFIG.ocrMaxPerMin;
 }
 
-// ทำงาน 1 รอบ (ทุก screenCaptureSec วิ)
+// ทำงาน 1 รอบ (ทุก screenCaptureSec วิ) — แบบ 2 ขั้นประหยัด CPU/RAM:
+//   ขั้น 1: จับภาพเล็ก (probe ~320px) เช็คว่าจอเปลี่ยนไหม — ของถูก ทำได้ทุก 3 วิ
+//   ขั้น 2: เปลี่ยนจริงค่อยจับภาพใหญ่ (1800px) เพื่อเก็บ+OCR — ของแพง ทำเฉพาะจำเป็น
+// (เดิมจับ 1800px ทุกรอบ = decode ภาพใหญ่ฟรี ๆ ทั้งวันแม้จอนิ่งสนิท)
 async function tick() {
   try {
-    const img = await captureThumbnail();
-    if (!img) return;
-    const sig = signature(img);
+    const probe = await captureThumbnail(CONFIG.screenProbeDim || 320);
+    if (!probe) return;
+    const sig = signature(probe);
     const score = lastSig ? diffScore(sig, lastSig) : 999;
     const idleTooLong = (Date.now() - lastOcrAt) > CONFIG.ocrHeartbeatSec * 1000;
 
     if (score >= CONFIG.screenChangeThreshold || idleTooLong || lastSig === null) {
       if (canOcrNow()) {
         lastSig = sig;
-        const jpg = img.toJPEG(80);
+        const full = await captureThumbnail(CONFIG.ocrImageDim);   // ภาพใหญ่เฉพาะตอนนี้
+        if (!full) return;
+        const jpg = full.toJPEG(80);
         saveScreenshot(jpg);
         ocrTimes.push(Date.now()); lastOcrAt = Date.now();
         log('🖼️ ส่ง OCR หน้าจอ', `${(jpg.length / 1024 | 0)}KB ...`);

@@ -29,8 +29,9 @@ fi
 echo "✅ ใช้ node $(node -v) ที่ $(command -v node)"
 echo ""
 
-# กันเปิดซ้อน: ปิดตัวเก่าที่รันจากโฟลเดอร์นี้ก่อน
-pkill -f "$DIR" >/dev/null 2>&1
+# กันเปิดซ้อน: ปิดเฉพาะ "ตัว Electron" ที่รันจากโฟลเดอร์นี้
+# (ห้ามใช้ pkill -f "$DIR" เฉย ๆ — pattern จะแมตช์ตัวสคริปต์นี้เองแล้วฆ่าตัวเองทิ้ง)
+pkill -f "$DIR/node_modules/electron" >/dev/null 2>&1
 sleep 1
 
 # รัน — log จะไหลออกหน้าต่างนี้สด ๆ

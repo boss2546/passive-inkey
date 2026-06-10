@@ -1,32 +1,74 @@
 'use strict';
 /* ============================================================================
- * config.js — ค่าตั้งทั้งหมดของแอป (ที่เดียวจบ)
+ * config.example.js — แม่แบบค่าตั้ง (โครงสร้างตรงกับ config.js จริงทุกช่อง)
  * ----------------------------------------------------------------------------
- * แก้ค่าที่นี่เท่านั้น — แอปไม่มีหน้าตั้งค่าใน UI โดยตั้งใจ (ให้ UI สะอาด)
- * โมดูลอื่นจะ require ค่าจากไฟล์นี้
+ * ใช้งานครั้งแรก:   cp config.example.js config.js   แล้วใส่ API key ของคุณ
+ * config.js ตัวจริงถูก gitignore (มีความลับ) — ห้าม commit เด็ดขาด
+ * คำอธิบายแต่ละค่าแบบเต็มดูใน README.md หัวข้อ "Config reference"
  * ========================================================================== */
 
 const CONFIG = {
   /* ----- บัญชี / ปลายทาง API ----- */
-  apiKey: 'ใส่ Typhoon API key ของคุณตรงนี้', // Typhoon API key
-  baseUrl: 'https://api.opentyphoon.ai/v1',                       // ปลายทาง OpenAI-compatible
+  apiKey: 'ใส่ Typhoon API key (ฟรี: playground.opentyphoon.ai/api-key)',
+  baseUrl: 'https://api.opentyphoon.ai/v1',
 
-  /* ----- เสียง (ASR) ----- */
-  model: 'typhoon-asr-realtime',  // โมเดลถอดเสียง
-  intervalSec: 60,                // ยิงเสียงถอดทุกกี่วินาที
-  overlapSec: 15,                 // เผื่อ overlap กี่วินาที (กันบริบทขาดตรงรอยต่อ)
+  /* ----- เสียง (ASR) — เลือกเครื่องยนต์หลัก ----- */
+  asrEngine: 'typhoon',           // 'openrouter' | 'gemini' | 'apple' | 'typhoon'
+                                  // (typhoon = ง่ายสุด ใช้ key เดียว · openrouter/gemini คุณภาพดีกว่า ต้องมี key เพิ่ม)
+  hearPath: '/usr/local/bin/hear',// CLI ของ Apple Speech (ใช้กับ engine 'apple' — ติดตั้ง: github.com/sveinbjornt/hear)
+  hearLocale: 'th-TH',
+  hearOnDevice: true,             // -d = ถอดบนเครื่องล้วน ไม่ส่งขึ้นคลาวด์
+  model: 'typhoon-asr-realtime',  // โมเดล Typhoon (และเป็น fallback อัตโนมัติของทุก engine)
+  intervalSec: 30,                // ตัดชิ้นเสียงส่งถอดทุกกี่วินาที
+  overlapSec: 5,                  // ชิ้นทับกันกี่วินาที (กันคำขาดตรงรอยต่อ — merge ตัดซ้ำให้เอง)
+  firstFireSec: 5,                // ชิ้นแรกถอดเร็วพิเศษ ให้เห็นผลทันทีหลังกดอัด
+  silenceSkip: true,              // ชิ้นเงียบสนิทไม่ยิง API/ไม่เขียนไฟล์ (ประหยัด)
+  silenceThreshold: 0.0025,       // เกณฑ์ peak ต่ำมาก — เสียงเบา/ไกลไมค์ยังผ่าน
+  coverageFallback: true,         // (engine apple) ได้สั้นผิดปกติ → ยิง Typhoon เสริม เลือกผลที่ครบกว่า
+  minCharsPerSec: 1.0,            // เกณฑ์ "สั้นผิดปกติ" (ตัวอักษร/วินาทีเสียง)
+
+  /* ----- บริบทช่วยถอด (engine openrouter/gemini) ----- */
+  sttContextEnabled: true,        // แนบ "ภาพรวมผู้พูด" ให้โมเดลทุกชิ้น (สะกดชื่อ/ศัพท์ถูก)
+  sttRollingContext: true,        // แนบข้อความก่อนหน้าท้าย ๆ ให้ถอดต่อเนื่อง
+  sttRollingChars: 220,
+  appleDraftAssist: false,        // ใช้ Apple ถอดร่างในเครื่องก่อนส่งช่วยโมเดล (ช้าขึ้นเล็กน้อย)
+  speakerDiarization: true,       // ใส่ป้ายผู้พูด "ชื่อ:" หน้าประโยค
+  hearTimeoutSec: 12,
+  // ── แก้ภาพรวมให้ตรงชีวิต/งานจริงของคุณ — ใช้เป็นพจนานุกรมสะกดเท่านั้น ──
+  sttContext: [
+    'บริบทผู้พูดหลัก: ชื่อเล่น "..." ทำงานด้าน ...',
+    'คนที่พูดถึงบ่อย: ...',
+    'ศัพท์เทคนิคที่เจอบ่อย (สะกดให้ถูก): deploy, hosting, requirement'
+  ].join('\n'),
 
   /* ----- หน้าจอ (OCR) ----- */
-  ocrModel: 'typhoon-ocr',        // โมเดล OCR (v1.5)
-  screenCaptureSec: 3,            // เช็คจอทุกกี่วินาที (จับภาพในเครื่อง = ฟรี)
+  ocrModel: 'typhoon-ocr',
+  screenCaptureSec: 3,            // เช็คจอทุกกี่วินาที (จับ probe เล็กในเครื่อง = ฟรี)
   screenChangeThreshold: 8,       // เกณฑ์ "จอเปลี่ยน" (0-255 ยิ่งน้อยยิ่งไว)
-  ocrMaxPerMin: 18,               // เพดานเรียก OCR ต่อนาที (API จริง 20 — เผื่อ safety)
-  ocrHeartbeatSec: 120,           // จอนิ่งครบเท่านี้ ถ่าย OCR สักครั้งกันพลาด
-  ocrImageDim: 1800,              // ย่อด้านยาวสุดของภาพก่อนส่ง (px)
+  ocrMaxPerMin: 18,               // เพดานเรียก OCR/นาที (API จริง 20 — เผื่อ safety)
+  ocrHeartbeatSec: 120,           // จอนิ่งครบเท่านี้ ถ่ายเก็บสักครั้งกันพลาด
+  ocrImageDim: 1800,              // ขนาดภาพใหญ่ที่ส่ง OCR (px ด้านยาว)
+  screenProbeDim: 320,            // ขนาดภาพ probe เช็คจอเปลี่ยน (เล็ก = เบาเครื่อง)
 
   /* ----- พฤติกรรม ----- */
-  autoStartOnBoot: true,          // เปิดแอปเองตอนล็อกอิน (openAtLogin)
-  promptOnWake: true              // เด้งหน้าจอเต็มตอนตื่นจากสลีป/ปลดล็อก
+  autoStartOnBoot: true,          // เปิดแอปเองตอนล็อกอิน
+  promptOnWake: true,             // เด้งหน้าจอเต็มตอนตื่นจากสลีป/ปลดล็อก
+  keepDays: 0,                    // ลบ recordings เก่ากว่ากี่วันตอนเปิดแอป (0 = ปิด เก็บตลอด)
+
+  /* ----- OpenRouter (ใช้เมื่อ asrEngine: 'openrouter') ----- */
+  openrouterApiKey: 'ใส่ key จาก openrouter.ai/settings/keys',
+  openrouterBaseUrl: 'https://openrouter.ai/api/v1',
+  openrouterModel: 'google/gemini-3-flash-preview',
+  openrouterMaxTokens: 500,       // เพดาน token ต่อชิ้น (กันลูปหลอนเผาเงิน)
+  openrouterProviders: [          // ลำดับผู้ให้บริการ: ฟรีก่อน → ค่อยกินเครดิต
+    'google-ai-studio',
+    'google-vertex'
+  ],
+
+  /* ----- Gemini ตรง (ใช้เมื่อ asrEngine: 'gemini') ----- */
+  geminiApiKey: 'ใส่ key จาก aistudio.google.com/apikey',
+  geminiBaseUrl: 'https://generativelanguage.googleapis.com/v1beta/models',
+  geminiSttModel: 'gemini-2.5-flash-lite'
 };
 
 /* ขนาด/ระยะของหน้าต่างวิดเจ็ต (px) */

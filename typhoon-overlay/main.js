@@ -38,6 +38,7 @@ app.whenReady().then(() => {
 
   win.createWidget();
   win.createPrompt();
+  storage.cleanupOldRecordings(CONFIG.keepDays);   // ลบบันทึกเก่าตามอายุ (ปิดอยู่ถ้า keepDays = 0)
   log('🚀 แอปเริ่มทำงาน · วิดเจ็ตมุมล่างขวา · กำลังโชว์หน้าจอเริ่ม (แตะที่จอเพื่อเริ่ม)');
 
   if (CONFIG.promptOnWake) {
@@ -52,8 +53,15 @@ app.on('window-all-closed', () => {});
 
 /* ===================== IPC ===================== */
 
-// renderer ขอค่าคอนฟิก (intervalSec/overlapSec ฯลฯ)
-ipcMain.handle('get-config', () => CONFIG);
+// renderer ขอค่าคอนฟิก — ส่งเฉพาะที่วิดเจ็ตใช้จริงเท่านั้น
+// ห้ามส่ง CONFIG ทั้งก้อนเด็ดขาด: ในนั้นมี API key (least privilege — renderer ไม่ควรเห็นความลับ)
+ipcMain.handle('get-config', () => ({
+  intervalSec: CONFIG.intervalSec,
+  overlapSec: CONFIG.overlapSec,
+  firstFireSec: CONFIG.firstFireSec,
+  silenceSkip: CONFIG.silenceSkip,
+  silenceThreshold: CONFIG.silenceThreshold
+}));
 
 // แตะหน้าจอเต็ม = เริ่มทั้งเสียง (renderer) + จอ (main)
 ipcMain.on('prompt-start', () => {

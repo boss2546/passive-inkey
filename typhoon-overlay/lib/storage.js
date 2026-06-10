@@ -83,8 +83,27 @@ function appendScreenText(md) {
   } catch (e) { log('⚠️ เขียน screen .md ไม่ได้:', e.message); }
 }
 
+/** ลบโฟลเดอร์รายวันที่เก่ากว่า keepDays วัน (เรียกตอนแอปเปิด · keepDays = 0 คือปิด ไม่ลบอะไรเลย)
+ *  กันดิสก์บวม: อัดจริงจังกิน ~115MB/ชม.เสียง — เปิดใช้โดยตั้ง config.keepDays > 0 */
+function cleanupOldRecordings(keepDays) {
+  if (!keepDays || keepDays <= 0) return;
+  try {
+    if (!fs.existsSync(REC_DIR)) return;
+    const cutoff = new Date(Date.now() - keepDays * 86400000);
+    const cutoffStr = dayStr(cutoff);                       // เทียบสตริง YYYY-MM-DD ได้ตรง ๆ
+    for (const name of fs.readdirSync(REC_DIR)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(name)) continue;      // แตะเฉพาะโฟลเดอร์รูปแบบวันที่เท่านั้น
+      if (name < cutoffStr) {
+        fs.rmSync(path.join(REC_DIR, name), { recursive: true, force: true });
+        log(`🧹 ลบบันทึกเก่า ${name} (เกิน ${keepDays} วัน)`);
+      }
+    }
+  } catch (e) { log('⚠️ ลบบันทึกเก่าไม่ได้:', e.message); }
+}
+
 module.exports = {
   REC_DIR, recordingsDir,
   saveAudio, saveScreenshot,
-  appendTranscript, appendScreenText
+  appendTranscript, appendScreenText,
+  cleanupOldRecordings
 };

@@ -57,6 +57,14 @@ function downsample(buf, inSR, outSR) {
   return out;
 }
 
+/** ระดับเสียงพีคของชิ้น (0..1) — ใช้เป็น silence gate: ต่ำกว่าเกณฑ์ = เงียบจริง
+ *  ไม่ต้องยิง API/เขียนไฟล์ (ประหยัดเงิน+ดิสก์ · เกณฑ์ดู config.silenceThreshold) */
+function peakLevel(sm) {
+  let p = 0;
+  for (let i = 0; i < sm.length; i++) { const a = Math.abs(sm[i]); if (a > p) p = a; }
+  return p;
+}
+
 /** แปลง Float32 samples → WAV 16-bit PCM mono (คืน Blob) */
 function encodeWAV(sm, sr) {
   const buf = new ArrayBuffer(44 + sm.length * 2), v = new DataView(buf);
@@ -73,3 +81,7 @@ function encodeWAV(sm, sr) {
   }
   return new Blob([v], { type: 'audio/wav' });
 }
+
+/* ให้ node เรียกเทสได้ (ใน browser ตัวแปร module ไม่มี — ข้ามเฉย ๆ) */
+if (typeof module !== 'undefined' && module.exports)
+  module.exports = { RollingBuffer, downsample, encodeWAV, peakLevel };
