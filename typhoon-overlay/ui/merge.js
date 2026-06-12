@@ -68,5 +68,26 @@ function mergeText(acc, next) {
   return acc + (acc.endsWith(' ') ? '' : ' ') + next;
 }
 
+/* ----- ป้ายผู้พูด (กันซ้ำตรงรอยต่อชิ้น) -----
+ * ป้ายที่โมเดลใส่: ชื่อ token เดียว ("บอส:", "พี่ปุ้ย:") หรือรูป "คนที่ N:" เท่านั้น
+ * จงใจไม่รับชื่อมีช่องว่างกลาง — กัน "นัดเจอ 10:30" / "เวลา 10:" โดนมองเป็นป้ายผิด */
+const SPEAKER_RE = /(?:^|\s)((?:คนที่ \d+|[฀-๿a-zA-Z]{1,12}):)/g;
+
+/** คืน "ป้ายผู้พูดล่าสุด" ในข้อความ (เช่น 'บอส:') — ไม่มีป้ายคืน null */
+function lastSpeaker(text) {
+  let m, last = null;
+  SPEAKER_RE.lastIndex = 0;
+  while ((m = SPEAKER_RE.exec(text)) !== null) last = m[1].trim();
+  return last;
+}
+
+/** ถ้า text ขึ้นต้นด้วยป้าย label เดิม → ตัดป้ายนำออก (คนเดิมพูดต่อ ไม่ต้องซ้ำป้าย) */
+function dropLeadingSpeaker(text, label) {
+  if (!label) return text;
+  const esc = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(new RegExp('^\\s*' + esc + '\\s*'), '');
+}
+
 /* ให้ node เรียกเทสได้ (ใน browser ตัวแปร module ไม่มี — ข้ามเฉย ๆ) */
-if (typeof module !== 'undefined' && module.exports) module.exports = { mergeText, normMap };
+if (typeof module !== 'undefined' && module.exports)
+  module.exports = { mergeText, normMap, lastSpeaker, dropLeadingSpeaker };

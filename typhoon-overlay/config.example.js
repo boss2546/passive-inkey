@@ -59,8 +59,9 @@ const CONFIG = {
   /* ----- OpenRouter (ใช้เมื่อ asrEngine: 'openrouter') ----- */
   openrouterApiKey: 'ใส่ key จาก openrouter.ai/settings/keys',
   openrouterBaseUrl: 'https://openrouter.ai/api/v1',
-  openrouterModel: 'google/gemini-3-flash-preview',
-  openrouterMaxTokens: 500,       // เพดาน token ต่อชิ้น (กันลูปหลอนเผาเงิน)
+  openrouterModel: 'google/gemini-3.1-flash-lite',
+  // เพดาน token คำนวณอัตโนมัติใน lib/asr.js (≈ วินาที×16) — ไม่ต้องตั้งตายตัว
+  openrouterReasoning: { enabled: false }, // ปิด thinking — ถอดเสียงไม่ต้องคิด (ตั้ง null ถ้า provider ไม่รับ)
   openrouterProviders: [          // ลำดับผู้ให้บริการ: ฟรีก่อน → ค่อยกินเครดิต
     'google-ai-studio',
     'google-vertex'

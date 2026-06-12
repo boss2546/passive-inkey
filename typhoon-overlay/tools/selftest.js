@@ -12,7 +12,7 @@
 
 const path = require('path');
 const F = require(path.join(__dirname, '..', 'lib', 'text-filters.js'));
-const { mergeText } = require(path.join(__dirname, '..', 'ui', 'merge.js'));
+const { mergeText, lastSpeaker, dropLeadingSpeaker } = require(path.join(__dirname, '..', 'ui', 'merge.js'));
 const dsp = require(path.join(__dirname, '..', 'ui', 'audio-dsp.js'));
 
 let pass = 0, fail = 0;
@@ -93,6 +93,24 @@ eq('Merge: เวลาไม่ใช่ป้าย', mergeText('นัดเ�
 // หลายบรรทัด + ป้ายกลางข้อความ
 eq('Merge: หลายผู้พูด', mergeText('บอส: ไงพี่\nพี่ปุ้ย: ว่าไง', 'พี่ปุ้ย: ว่าไง มีอะไร'),
    'บอส: ไงพี่\nพี่ปุ้ย: ว่าไง มีอะไร');
+
+/* ── ป้ายผู้พูด: lastSpeaker + dropLeadingSpeaker (กันซ้ำตรงรอยต่อ — แก้ 11 มิ.ย.) ── */
+eq('lastSpeaker: ป้ายล่าสุด', lastSpeaker('บอส: ไงพี่ พี่ปุ้ย: ว่าไง บอส: กินข้าวยัง'), 'บอส:');
+eq('lastSpeaker: ไม่มีป้าย', lastSpeaker('วันนี้อากาศดีจัง'), null);
+eq('lastSpeaker: เวลาไม่ใช่ป้าย', lastSpeaker('นัดเจอ 10:30 นะ'), null);
+eq('dropLeadingSpeaker: คนเดิมพูดต่อ → ตัดป้าย',
+   dropLeadingSpeaker('บอส: เออ ฟรีไปก่อน', 'บอส:'), 'เออ ฟรีไปก่อน');
+eq('dropLeadingSpeaker: คนละคน → คงป้าย',
+   dropLeadingSpeaker('พี่ปุ้ย: ว่าไง', 'บอส:'), 'พี่ปุ้ย: ว่าไง');
+// เคสรอยต่อจริง (บอสพูดค้าง → ชิ้นใหม่บอสพูดต่อ) — ต้องไม่ได้ "บอส: ... บอส: ..."
+ok('รอยต่อ: ไม่มีป้ายซ้ำ', (() => {
+  const full = 'บอส: กูบอกว่าฟรี ไม่ได้คิดตังค์';
+  let chunk = 'บอส: เออ ฟรีไปก่อน';
+  const ls = lastSpeaker(full);
+  if (ls) chunk = dropLeadingSpeaker(chunk, ls);
+  const merged = mergeText(full, chunk);
+  return !/บอส:.*บอส:/s.test(merged) && merged.includes('เออ ฟรีไปก่อน');
+})());
 
 /* ═══════════ 3) audio-dsp ═══════════ */
 

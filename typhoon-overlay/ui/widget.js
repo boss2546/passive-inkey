@@ -2,10 +2,10 @@
 /* ============================================================================
  * ui/widget.js — ตรรกะวิดเจ็ต (renderer)
  * ----------------------------------------------------------------------------
- * หน้าที่: คุมปุ่ม/สถานะ UI + อัดเสียง + ตัดชิ้นทุก 60 วิ + รวมข้อความ
+ * หน้าที่: คุมปุ่ม/สถานะ UI + อัดเสียง + ตัดชิ้นตาม intervalSec + รวมข้อความ
  * พึ่งพา global จากไฟล์ที่โหลดก่อนหน้า:
- *   audio-dsp.js → RollingBuffer, downsample, encodeWAV
- *   merge.js     → mergeText
+ *   audio-dsp.js → RollingBuffer, downsample, encodeWAV, peakLevel, activityRatio
+ *   merge.js     → mergeText, lastSpeaker, dropLeadingSpeaker
  * คุยกับ main ผ่าน window.api.* (จาก preload.js)
  * ========================================================================== */
 
@@ -16,7 +16,7 @@ const MON_ON  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const MON_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="M3 3l18 18"/></svg>';
 
 /* ----- ค่า/สถานะ ----- */
-let CFG = { intervalSec: 60, overlapSec: 15 };  // จะถูกแทนด้วยค่าจริงจาก main
+let CFG = { intervalSec: 30, overlapSec: 5 };   // ค่าเริ่ม (เผื่อ getConfig พลาด) — ค่าจริงมาจาก main
 const TARGET_SR = 16000;                        // sample rate ปลายทางที่ส่งถอด
 let audioCtx, mediaStream, srcNode, procNode;
 let recording = false, screenOn = false;
@@ -171,7 +171,12 @@ async function transcribe(wav) {
   if (res.error) { sub.textContent = 'ผิดพลาด'; return; }
   if (res.text) {
     const before = fullText;
-    const merged = mergeText(fullText, res.text);
+    // กันป้ายผู้พูดซ้ำตรงรอยต่อ: ถ้าชิ้นใหม่ขึ้นต้นด้วยคนเดิมที่พูดค้างไว้ → ตัดป้ายนำออก
+    // (เช่น "...บอส: A" + "บอส: B" → ไม่ให้เป็น "บอส: A บอส: B")
+    let chunk = res.text;
+    const ls = lastSpeaker(fullText);
+    if (ls) chunk = dropLeadingSpeaker(chunk, ls);
+    const merged = mergeText(fullText, chunk);
     const delta = merged.slice(before.length);             // เฉพาะข้อความใหม่ (ตัด overlap แล้ว)
     if (delta.trim()) window.api.appendTranscript(delta);   // ต่อท้ายไฟล์รายชั่วโมง
     // จำกัดหน่วยความจำ: เก็บท้าย ๆ พอ (จอโชว์ 220 ตัว · merge เทียบ ≤300 ตัว)

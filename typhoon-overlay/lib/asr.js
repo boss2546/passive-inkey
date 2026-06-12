@@ -2,8 +2,8 @@
 /* ============================================================================
  * lib/asr.js — ถอดเสียงโหมดสด (4 เครื่องยนต์ + fallback อัตโนมัติ)
  * ----------------------------------------------------------------------------
- * เครื่องยนต์หลัก  : OpenRouter → Gemini 2.5 Flash-Lite (เทสแล้ว 8 มิ.ย. 2026)
- *                   เติมเงินตามใช้ ~฿2.2/ชม.อัด · โมเดลเดียวกับ Gemini ตรง
+ * เครื่องยนต์หลัก  : OpenRouter → Gemini 3 Flash Preview (เทสชนะ 8/8 · 9 มิ.ย. 2026)
+ *                   ฟรีก่อน (BYOK) → เครดิต · จับชื่อคนจากบริบทได้
  * ทางเลือกอื่น     : 'gemini' ตรง (รอปลดเครดิต Google) · 'apple' hear (ฟรีในเครื่อง)
  * เครื่องยนต์สำรอง : Typhoon ASR API (สลับให้เองเสมอเมื่อหลักล้มเหลว)
  * เลือกผ่าน CONFIG.asrEngine: 'openrouter' | 'gemini' | 'apple' | 'typhoon'
@@ -66,7 +66,7 @@ function transcribeWithApple(wavPath) {
   });
 }
 
-/* ----- เครื่องยนต์ 2: Gemini Flash-Lite (เก็บครบสุด — เทสแล้ว 8/8 ศัพท์) ----- */
+/* ----- prompt ถอดเสียง (ใช้ร่วมทุกเครื่องยนต์ตระกูล Gemini) ----- */
 
 const GEMINI_LIVE_PROMPT = `ถอดเสียงพูดภาษาไทย (อาจมีอังกฤษปน) ในไฟล์เสียงนี้แบบคำต่อคำ
 กติกา:
@@ -138,6 +138,7 @@ async function transcribeWithOpenRouter(bytes, draftText, appleNoSpeech) {
         temperature: 0,            // 0 = หลอนน้อยสุด (เสียงไม่ชัดจะไม่มั่ว)
         max_tokens: cap,
         usage: { include: true },   // ขอ "ค่าใช้จ่ายจริง" กลับมาด้วย (USD ต่อรอบ)
+        ...(CONFIG.openrouterReasoning ? { reasoning: CONFIG.openrouterReasoning } : {}), // ปิด thinking (กัน Gemini 3 พ่นความคิด)
         // เส้นทางผู้ให้บริการ: AI Studio (BYOK ฟรี) ก่อน → หมดโควต้าค่อยไป Vertex (เครดิต)
         provider: { order: CONFIG.openrouterProviders, allow_fallbacks: true }
       })
