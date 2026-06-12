@@ -11,7 +11,7 @@
 ## 1. เริ่มรันใน 3 นาที
 
 ```bash
-cd typhoon-overlay
+cd app
 cp config.example.js config.js     # ครั้งแรกเท่านั้น แล้วใส่ API key ในไฟล์
 nvm use 20                         # ต้อง Node 20 (ดูหมายเหตุท้ายไฟล์)
 npm install
@@ -47,7 +47,7 @@ npm start
 ## 3. โครงไฟล์ (ใครทำอะไร)
 
 ```
-typhoon-overlay/
+app/
 ├─ config.js            ⚙️ ค่าตั้ง + key (gitignore — ห้าม commit) · แก้พฤติกรรมเริ่มที่นี่
 ├─ config.example.js       แม่แบบ (โครงตรงกับ config.js เสมอ — แก้ config ต้อง sync ไฟล์นี้)
 ├─ main.js              จุดเริ่ม: วงจรชีวิตแอป + ต่อสาย IPC เท่านั้น (ตรรกะจริงอยู่ lib/)

@@ -57,37 +57,6 @@ function downsample(buf, inSR, outSR) {
   return out;
 }
 
-/** ระดับเสียงพีคของชิ้น (0..1) — ด่านแรกของ silence gate: ต่ำกว่าเกณฑ์ = เงียบสนิท */
-function peakLevel(sm) {
-  let p = 0;
-  for (let i = 0; i < sm.length; i++) { const a = Math.abs(sm[i]); if (a > p) p = a; }
-  return p;
-}
-
-/** สัดส่วนเฟรมที่ "มีเสียงพูดจริง" (0..1) — ด่านสองของ silence gate (VAD แบบเบา)
- *  ทำไมต้องมี (เจอจริง 11 มิ.ย.): เสียงห้อง (แอร์/พัดลม/เก้าอี้) ผ่านด่านพีคได้สบาย
- *  แล้วโมเดลเอาความเงียบไป "แต่งบทพูด" จาก sttContext ทั้งย่อหน้า
- *  วิธี: หั่นเฟรม 30ms → RMS ต่อเฟรม → เสียงพื้นห้อง = เปอร์เซ็นไทล์ 20 →
- *        เฟรมพูด = ดังกว่าพื้น 3 เท่า (และเกินขั้นต่ำ) → คืนสัดส่วนเฟรมพูด
- *  เสียงฮัมคงที่: ทุกเฟรมดังเท่ากัน → ไม่มีเฟรมไหนเกิน 3 เท่าของพื้น → 0 (ถูกข้าม)
- *  เสียงพูดจริง (แม้เบา/ไกลไมค์): มีจังหวะดัง-เงียบสลับ → เฟรมพูดโผล่เกินพื้นเสมอ */
-function activityRatio(sm, sr) {
-  const frame = Math.max(1, Math.round((sr || 16000) * 0.03));
-  const rms = [];
-  for (let i = 0; i + frame <= sm.length; i += frame) {
-    let s = 0;
-    for (let j = i; j < i + frame; j++) s += sm[j] * sm[j];
-    rms.push(Math.sqrt(s / frame));
-  }
-  if (!rms.length) return 0;
-  const sorted = rms.slice().sort((a, b) => a - b);
-  const floor = sorted[Math.floor(sorted.length * 0.2)];
-  const thr = Math.max(0.006, floor * 3);
-  let act = 0;
-  for (const r of rms) if (r > thr) act++;
-  return act / rms.length;
-}
-
 /** แปลง Float32 samples → WAV 16-bit PCM mono (คืน Blob) */
 function encodeWAV(sm, sr) {
   const buf = new ArrayBuffer(44 + sm.length * 2), v = new DataView(buf);
@@ -107,4 +76,4 @@ function encodeWAV(sm, sr) {
 
 /* ให้ node เรียกเทสได้ (ใน browser ตัวแปร module ไม่มี — ข้ามเฉย ๆ) */
 if (typeof module !== 'undefined' && module.exports)
-  module.exports = { RollingBuffer, downsample, encodeWAV, peakLevel, activityRatio };
+  module.exports = { RollingBuffer, downsample, encodeWAV };

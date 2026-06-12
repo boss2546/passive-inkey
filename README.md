@@ -4,13 +4,14 @@
 
 | อยู่ที่ไหน | คืออะไร |
 |---|---|
-| **`typhoon-overlay/`** | 💻 ตัวแอปจริง (Electron) — **เริ่มอ่านที่ `typhoon-overlay/README.md`** มีคู่มือนักพัฒนาฉบับเต็ม |
-| `KEY.app` | 🚀 ตัวเปิดแอปแบบดับเบิลคลิก (เรียก `typhoon-overlay/start-key.command` ผ่าน Terminal เพื่อเห็น log สด) |
-| `docs/` | 📚 เอกสาร/รายงานการวิจัยระหว่างพัฒนา (เทียบโมเดล STT, แผน nightly pipeline, แผน Obsidian ฯลฯ) |
+| **`app/`** | 💻 ตัวแอปจริง (Electron) — **เริ่มอ่านที่ `app/README.md`** มีคู่มือนักพัฒนาฉบับเต็ม |
+| `KEY.app` | 🚀 ตัวเปิดแอปแบบดับเบิลคลิก (เรียก `app/start-key.command` ผ่าน Terminal เพื่อเห็น log สด · หา path เองอัตโนมัติ) |
+| `docs/` | 📚 เอกสาร/รายงานการวิจัยระหว่างพัฒนา (เทียบโมเดล STT, แผนสถาปัตยกรรม, แผน Obsidian ฯลฯ) |
+| `reports/` | 📊 รายงาน/สไลด์ทดสอบโมเดล (มี quote เสียงส่วนตัว — ไม่ขึ้น git เก็บในเครื่อง) |
 
 ## เริ่มใช้เร็วสุด
-ดับเบิลคลิก `KEY.app` — ครั้งแรกต้องตั้ง `config.js` ก่อน (ดู `typhoon-overlay/README.md` ข้อ 1)
+ดับเบิลคลิก `KEY.app` — ครั้งแรกต้องตั้ง `config.js` ก่อน (ดู `app/README.md` ข้อ 1)
 
 ## กติกาสำคัญของ repo นี้
-- `typhoon-overlay/config.js` (API key) และ `typhoon-overlay/recordings/` (ข้อมูลชีวิตจริง) **ไม่ขึ้น git** — ตั้งใจ ห้ามแก้
-- ก่อน commit: `cd typhoon-overlay && node tools/selftest.js` ต้องผ่านทั้งหมด
+- `app/config.js` (API key) และ `app/recordings/` (ข้อมูลชีวิตจริง) **ไม่ขึ้น git** — ตั้งใจ ห้ามแก้
+- ก่อน commit: `cd app && node tools/selftest.js` ต้องผ่านทั้งหมด

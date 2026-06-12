@@ -2,7 +2,7 @@
 /* ============================================================================
  * tools/selftest.js — เทสถาวรของตรรกะเพียว (ไม่ต้องเปิดแอป ไม่ยิง API ไม่ใช้เน็ต)
  * ----------------------------------------------------------------------------
- * รัน:   node tools/selftest.js        (จากโฟลเดอร์ typhoon-overlay)
+ * รัน:   node tools/selftest.js        (จากโฟลเดอร์ app)
  * ผ่าน = exit 0 · พังข้อไหน = พิมพ์ ❌ พร้อมค่าจริง/ค่าคาด แล้ว exit 1
  *
  * กติกาทีม: แก้ text-filters.js / merge.js / audio-dsp.js เมื่อไร → รันไฟล์นี้ก่อน
@@ -12,7 +12,7 @@
 
 const path = require('path');
 const F = require(path.join(__dirname, '..', 'lib', 'text-filters.js'));
-const { mergeText, lastSpeaker, dropLeadingSpeaker } = require(path.join(__dirname, '..', 'ui', 'merge.js'));
+const { mergeText } = require(path.join(__dirname, '..', 'ui', 'merge.js'));
 const dsp = require(path.join(__dirname, '..', 'ui', 'audio-dsp.js'));
 
 let pass = 0, fail = 0;
@@ -94,24 +94,6 @@ eq('Merge: เวลาไม่ใช่ป้าย', mergeText('นัดเ�
 eq('Merge: หลายผู้พูด', mergeText('บอส: ไงพี่\nพี่ปุ้ย: ว่าไง', 'พี่ปุ้ย: ว่าไง มีอะไร'),
    'บอส: ไงพี่\nพี่ปุ้ย: ว่าไง มีอะไร');
 
-/* ── ป้ายผู้พูด: lastSpeaker + dropLeadingSpeaker (กันซ้ำตรงรอยต่อ — แก้ 11 มิ.ย.) ── */
-eq('lastSpeaker: ป้ายล่าสุด', lastSpeaker('บอส: ไงพี่ พี่ปุ้ย: ว่าไง บอส: กินข้าวยัง'), 'บอส:');
-eq('lastSpeaker: ไม่มีป้าย', lastSpeaker('วันนี้อากาศดีจัง'), null);
-eq('lastSpeaker: เวลาไม่ใช่ป้าย', lastSpeaker('นัดเจอ 10:30 นะ'), null);
-eq('dropLeadingSpeaker: คนเดิมพูดต่อ → ตัดป้าย',
-   dropLeadingSpeaker('บอส: เออ ฟรีไปก่อน', 'บอส:'), 'เออ ฟรีไปก่อน');
-eq('dropLeadingSpeaker: คนละคน → คงป้าย',
-   dropLeadingSpeaker('พี่ปุ้ย: ว่าไง', 'บอส:'), 'พี่ปุ้ย: ว่าไง');
-// เคสรอยต่อจริง (บอสพูดค้าง → ชิ้นใหม่บอสพูดต่อ) — ต้องไม่ได้ "บอส: ... บอส: ..."
-ok('รอยต่อ: ไม่มีป้ายซ้ำ', (() => {
-  const full = 'บอส: กูบอกว่าฟรี ไม่ได้คิดตังค์';
-  let chunk = 'บอส: เออ ฟรีไปก่อน';
-  const ls = lastSpeaker(full);
-  if (ls) chunk = dropLeadingSpeaker(chunk, ls);
-  const merged = mergeText(full, chunk);
-  return !/บอส:.*บอส:/s.test(merged) && merged.includes('เออ ฟรีไปก่อน');
-})());
-
 /* ═══════════ 3) audio-dsp ═══════════ */
 
 // RollingBuffer: index สัมบูรณ์ + dropBefore
@@ -131,33 +113,6 @@ ok('DSP: downsample 48k→16k ยาว 1/3', Math.abs(dsp.downsample(new Float3
 {
   const blob = dsp.encodeWAV(new Float32Array([0, 0.5, -0.5]), 16000);
   ok('WAV: ขนาด = 44 + samples×2', blob.size === 44 + 3 * 2);
-}
-// 🆕 peakLevel (silence gate ด่าน 1)
-ok('DSP: peakLevel เงียบ', dsp.peakLevel(new Float32Array(100)) === 0);
-ok('DSP: peakLevel มีเสียง', Math.abs(dsp.peakLevel(new Float32Array([0.01, -0.4, 0.2])) - 0.4) < 1e-6);
-// 🆕 activityRatio (silence gate ด่าน 2 — VAD · เคสจริง 11 มิ.ย.: เสียงห้องหลุดไปให้โมเดลแต่งเรื่อง)
-{
-  const SR = 16000;
-  // เงียบสนิท 2 วิ → 0
-  ok('VAD: เงียบสนิท = 0', dsp.activityRatio(new Float32Array(SR * 2), SR) === 0);
-  // เสียงฮัมคงที่ (แอร์/พัดลม) ดังพอผ่านด่านพีค แต่ไม่มีจังหวะพูด → ต้องถูกมองว่าไม่พูด
-  const hum = new Float32Array(SR * 2);
-  for (let i = 0; i < hum.length; i++) hum[i] = 0.01 * Math.sin(i * 0.05);
-  ok('VAD: เสียงฮัมคงที่ < 1.5%', dsp.activityRatio(hum, SR) < 0.015);
-  // เสียงพูดจำลอง: เงียบสลับช่วงดังเป็นจังหวะ (30% ของเวลา) → ratio สูงชัดเจน
-  const speech = new Float32Array(SR * 2);
-  for (let i = 0; i < speech.length; i++) {
-    const inBurst = (i % SR) < SR * 0.3;                       // พูด 0.3 วิ ทุก 1 วิ
-    speech[i] = inBurst ? 0.15 * Math.sin(i * 0.3) : 0.001 * Math.sin(i * 0.05);
-  }
-  ok('VAD: เสียงพูดเป็นจังหวะ > 15%', dsp.activityRatio(speech, SR) > 0.15);
-  // เสียงพูดเบามาก (ไกลไมค์) บนพื้นเงียบ → ยังต้องผ่าน (ห้ามตัดเสียงพูดจริงทิ้ง)
-  const far = new Float32Array(SR * 2);
-  for (let i = 0; i < far.length; i++) {
-    const inBurst = (i % SR) < SR * 0.3;
-    far[i] = inBurst ? 0.012 * Math.sin(i * 0.3) : 0.0005 * Math.sin(i * 0.05);
-  }
-  ok('VAD: พูดเบา/ไกลไมค์ ยังผ่าน', dsp.activityRatio(far, SR) >= 0.015);
 }
 
 /* ═══════════ สรุป ═══════════ */

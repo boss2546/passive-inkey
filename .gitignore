@@ -1,31 +1,32 @@
 # dependencies — npm install สร้างใหม่ได้เสมอ (243MB ไม่ต้องคอมมิท)
-typhoon-overlay/node_modules/
+app/node_modules/
 .DS_Store
 usage-cost.json
+app/usage-cost.json
 
 # ── ความลับ: ห้ามขึ้น git เด็ดขาด ──
-typhoon-overlay/config.js
+app/config.js
 
 # ── ข้อมูลส่วนตัว (lifelog): เสียง/ภาพจอ/ข้อความถอด ──
-typhoon-overlay/recordings/
-typhoon-overlay/boss-voiceprint.npy
+app/recordings/
+app/boss-voiceprint.npy
 
 # สคริปต์รันครั้งเดียว (ลบตัวเองหลังใช้ — กันติด commit ถ้ายังค้างอยู่)
 cleanup-project.command
 upgrade-apply.command
 
-# รายงานที่มีข้อความถอดเสียงส่วนตัวปนอยู่ (เก็บในเครื่องเท่านั้น — รองรับทั้งที่ root และใน docs/)
+# ── รายงาน/สไลด์ทดสอบ (มี quote เสียงส่วนตัวปนอยู่ — เก็บในเครื่องเท่านั้น) ──
+# โฟลเดอร์รวมรายงานทั้งหมด
+reports/
+# เผื่อมีหลุดมาอยู่ root หรือ docs/ (รองรับชื่อเดิม)
 รายงานผลการเทส-STT-และบรรณารักษ์.md
 รายงาน-คุณภาพ-STT-และการตัดสินใจอัพเกรด.html
 docs/รายงานผลการเทส-STT-และบรรณารักษ์.md
 docs/รายงาน-คุณภาพ-STT-และการตัดสินใจอัพเกรด.html
-
-# รายงานเทสโมเดล (มีข้อความถอดเสียงส่วนตัว)
 รายงานเทสโมเดลถอดเสียง-ฉบับเต็ม.md
-
-# รายงาน/สไลด์เทสโมเดล (มี quote เสียงส่วนตัว — เก็บในเครื่อง)
 สรุปการเทสโมเดลถอดเสียง-ทั้งหมด.html
 สรุปสถานะโปรเจกต์-KEY.html
+ระบบปัจจุบัน-KEY-ทำงานยังไง.html
 เทียบ-Gemini-3ตัว-คุ้มสุด.html
 เทียบทุกโมเดลถอดเสียง-OpenRouter.html
 เทียบโมเดล-รอบสุดท้าย-4ไฟล์.html

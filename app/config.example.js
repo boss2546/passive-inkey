@@ -12,35 +12,12 @@ const CONFIG = {
   apiKey: 'ใส่ Typhoon API key (ฟรี: playground.opentyphoon.ai/api-key)',
   baseUrl: 'https://api.opentyphoon.ai/v1',
 
-  /* ----- เสียง (ASR) — เลือกเครื่องยนต์หลัก ----- */
-  asrEngine: 'typhoon',           // 'openrouter' | 'gemini' | 'apple' | 'typhoon'
-                                  // (typhoon = ง่ายสุด ใช้ key เดียว · openrouter/gemini คุณภาพดีกว่า ต้องมี key เพิ่ม)
-  hearPath: '/usr/local/bin/hear',// CLI ของ Apple Speech (ใช้กับ engine 'apple' — ติดตั้ง: github.com/sveinbjornt/hear)
-  hearLocale: 'th-TH',
-  hearOnDevice: true,             // -d = ถอดบนเครื่องล้วน ไม่ส่งขึ้นคลาวด์
-  model: 'typhoon-asr-realtime',  // โมเดล Typhoon (และเป็น fallback อัตโนมัติของทุก engine)
+  /* ----- เสียง (ASR) — แกนล้วน ----- */
+  asrEngine: 'openrouter',        // 'openrouter' = Gemini ผ่าน OpenRouter · 'gemini' = Gemini ตรง · 'typhoon' = Typhoon (fallback อัตโนมัติเสมอ)
+  model: 'typhoon-asr-realtime',  // โมเดล Typhoon (เครื่องยนต์สำรอง)
   intervalSec: 30,                // ตัดชิ้นเสียงส่งถอดทุกกี่วินาที
   overlapSec: 5,                  // ชิ้นทับกันกี่วินาที (กันคำขาดตรงรอยต่อ — merge ตัดซ้ำให้เอง)
   firstFireSec: 5,                // ชิ้นแรกถอดเร็วพิเศษ ให้เห็นผลทันทีหลังกดอัด
-  silenceSkip: true,              // ชิ้นไม่มีเสียงพูดไม่ยิง API (ประหยัด + กันโมเดลแต่งเรื่องใส่ความเงียบ)
-  silenceThreshold: 0.0025,       // ด่าน 1: เกณฑ์ peak — ต่ำกว่านี้คือเงียบสนิท
-  vadMinActiveRatio: 0.015,       // ด่าน 2: สัดส่วนเฟรมที่มีจังหวะพูดขั้นต่ำ (เสียงห้อง/ฮัม = 0% ถูกข้าม)
-  coverageFallback: true,         // (engine apple) ได้สั้นผิดปกติ → ยิง Typhoon เสริม เลือกผลที่ครบกว่า
-  minCharsPerSec: 1.0,            // เกณฑ์ "สั้นผิดปกติ" (ตัวอักษร/วินาทีเสียง)
-
-  /* ----- บริบทช่วยถอด (engine openrouter/gemini) ----- */
-  sttContextEnabled: true,        // แนบ "ภาพรวมผู้พูด" ให้โมเดลทุกชิ้น (สะกดชื่อ/ศัพท์ถูก)
-  sttRollingContext: true,        // แนบข้อความก่อนหน้าท้าย ๆ ให้ถอดต่อเนื่อง
-  sttRollingChars: 220,
-  appleDraftAssist: false,        // ใช้ Apple ถอดร่างในเครื่องก่อนส่งช่วยโมเดล (ช้าขึ้นเล็กน้อย)
-  speakerDiarization: true,       // ใส่ป้ายผู้พูด "ชื่อ:" หน้าประโยค
-  hearTimeoutSec: 12,
-  // ── แก้ภาพรวมให้ตรงชีวิต/งานจริงของคุณ — ใช้เป็นพจนานุกรมสะกดเท่านั้น ──
-  sttContext: [
-    'บริบทผู้พูดหลัก: ชื่อเล่น "..." ทำงานด้าน ...',
-    'คนที่พูดถึงบ่อย: ...',
-    'ศัพท์เทคนิคที่เจอบ่อย (สะกดให้ถูก): deploy, hosting, requirement'
-  ].join('\n'),
 
   /* ----- หน้าจอ (OCR) ----- */
   ocrModel: 'typhoon-ocr',

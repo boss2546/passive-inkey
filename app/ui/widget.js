@@ -4,8 +4,8 @@
  * ----------------------------------------------------------------------------
  * หน้าที่: คุมปุ่ม/สถานะ UI + อัดเสียง + ตัดชิ้นตาม intervalSec + รวมข้อความ
  * พึ่งพา global จากไฟล์ที่โหลดก่อนหน้า:
- *   audio-dsp.js → RollingBuffer, downsample, encodeWAV, peakLevel, activityRatio
- *   merge.js     → mergeText, lastSpeaker, dropLeadingSpeaker
+ *   audio-dsp.js → RollingBuffer, downsample, encodeWAV
+ *   merge.js     → mergeText
  * คุยกับ main ผ่าน window.api.* (จาก preload.js)
  * ========================================================================== */
 
@@ -147,17 +147,6 @@ function fireChunk(isFinal = false) {
   ring.dropBefore(endSample - ov - TARGET_SR);
   const dur = (samples.length / TARGET_SR).toFixed(1);
 
-  // silence gate 2 ด่าน: (1) พีค = เงียบสนิท (2) VAD = มีแต่เสียงห้อง/ฮัม ไม่มีจังหวะพูด
-  // สำคัญมาก: ความเงียบที่หลุดไปถึงโมเดล = โมเดลแต่งบทพูดปลอมจาก sttContext (เจอจริง 11 มิ.ย.)
-  if (CFG.silenceSkip) {
-    const pk = peakLevel(samples);
-    const ar = activityRatio(samples, TARGET_SR);
-    if (pk < (CFG.silenceThreshold || 0.0025) || ar < (CFG.vadMinActiveRatio || 0.015)) {
-      window.api.log(`🔇 ข้ามชิ้น ${dur}s — ไม่พบเสียงพูด (peak ${pk.toFixed(3)} · เฟรมพูด ${(ar * 100).toFixed(1)}% — ไม่ยิง API)`);
-      return queue;
-    }
-  }
-
   window.api.log(`✂️ ตัดช่วงเสียง ${dur}s${isFinal ? ' (ชิ้นท้าย)' : ''} → เข้าคิวถอด`);
   const wav = encodeWAV(samples, TARGET_SR);
   queue = queue.then(() => transcribe(wav)).catch(() => {});  // ต่อคิวเสมอ แม้ชิ้นก่อน error
@@ -171,12 +160,7 @@ async function transcribe(wav) {
   if (res.error) { sub.textContent = 'ผิดพลาด'; return; }
   if (res.text) {
     const before = fullText;
-    // กันป้ายผู้พูดซ้ำตรงรอยต่อ: ถ้าชิ้นใหม่ขึ้นต้นด้วยคนเดิมที่พูดค้างไว้ → ตัดป้ายนำออก
-    // (เช่น "...บอส: A" + "บอส: B" → ไม่ให้เป็น "บอส: A บอส: B")
-    let chunk = res.text;
-    const ls = lastSpeaker(fullText);
-    if (ls) chunk = dropLeadingSpeaker(chunk, ls);
-    const merged = mergeText(fullText, chunk);
+    const merged = mergeText(fullText, res.text);
     const delta = merged.slice(before.length);             // เฉพาะข้อความใหม่ (ตัด overlap แล้ว)
     if (delta.trim()) window.api.appendTranscript(delta);   // ต่อท้ายไฟล์รายชั่วโมง
     // จำกัดหน่วยความจำ: เก็บท้าย ๆ พอ (จอโชว์ 220 ตัว · merge เทียบ ≤300 ตัว)

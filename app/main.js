@@ -58,10 +58,7 @@ app.on('window-all-closed', () => {});
 ipcMain.handle('get-config', () => ({
   intervalSec: CONFIG.intervalSec,
   overlapSec: CONFIG.overlapSec,
-  firstFireSec: CONFIG.firstFireSec,
-  silenceSkip: CONFIG.silenceSkip,
-  silenceThreshold: CONFIG.silenceThreshold,
-  vadMinActiveRatio: CONFIG.vadMinActiveRatio
+  firstFireSec: CONFIG.firstFireSec
 }));
 
 // แตะหน้าจอเต็ม = เริ่มทั้งเสียง (renderer) + จอ (main)
@@ -108,8 +105,8 @@ ipcMain.on('log', (e, msg) => log('•', msg));
 // เขียนข้อความถอดเสียง (เฉพาะส่วนใหม่) ต่อท้ายไฟล์รายชั่วโมง
 ipcMain.on('append-transcript', (e, { text }) => storage.appendTranscript(text));
 
-// ถอดเสียง: เก็บไฟล์ WAV ก่อน → Apple hear (หลัก) / Typhoon API (fallback)
+// ถอดเสียง: เก็บไฟล์ WAV ลงเครื่อง → ถอดด้วย OpenRouter/Gemini (Typhoon สำรอง)
 ipcMain.handle('transcribe', async (e, { bytes }) => {
-  const wavPath = storage.saveAudio(bytes);   // ได้ path ไว้ส่งให้ Apple hear
-  return await transcribeAudio(bytes, wavPath);
+  storage.saveAudio(bytes);          // เก็บไฟล์เสียงจริงไว้ (รายวัน/ชั่วโมง)
+  return await transcribeAudio(bytes);
 });
