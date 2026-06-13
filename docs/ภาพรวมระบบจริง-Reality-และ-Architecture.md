@@ -66,7 +66,7 @@ Screen/Audio → Capture → OCR/ASR → เขียนไฟล์ .md/.wav/.j
 
 **โครงจริง ณ ตอนนี้:**
 ```
-typhoon-overlay/
+app/
 ├─ config.js              # ค่าตั้ง + OCR_PROMPT
 ├─ main.js                # entry: lifecycle + IPC
 ├─ preload.js             # สะพาน IPC

@@ -23,7 +23,7 @@
 ## 1. โครงสร้างไฟล์
 
 ```
-typhoon-overlay/
+app/
 ├─ package.json      # ประกาศ electron, script start
 ├─ main.js           # Main process — หัวใจระบบ
 ├─ preload.js        # สะพาน IPC (contextBridge)
@@ -294,7 +294,7 @@ recordings/
 ## 10. การติดตั้ง & รัน (พร้อมกับดักที่เคยเจอ)
 
 ```bash
-cd typhoon-overlay
+cd app
 nvm use 20          # ⚠️ ใช้ Node 20 (ดูข้อ 10.1)
 npm install
 npm start
