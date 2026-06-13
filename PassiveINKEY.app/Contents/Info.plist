@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-	<key>CFBundleName</key><string>KEY</string>
-	<key>CFBundleDisplayName</key><string>KEY — Lifelog Capture</string>
-	<key>CFBundleIdentifier</key><string>app.key.lifelog.launcher</string>
+	<key>CFBundleName</key><string>PassiveINKEY</string>
+	<key>CFBundleDisplayName</key><string>PassiveINKEY — Passive Lifelog Intake</string>
+	<key>CFBundleIdentifier</key><string>app.passiveinkey.launcher</string>
 	<key>CFBundleVersion</key><string>1.2</string>
 	<key>CFBundleShortVersionString</key><string>1.2</string>
 	<key>CFBundleExecutable</key><string>run</string>

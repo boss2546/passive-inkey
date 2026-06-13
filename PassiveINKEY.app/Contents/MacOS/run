@@ -1,0 +1,15 @@
+#!/bin/bash
+# ============================================================
+# PassiveINKEY.app v1.3 — เปิดแอป PassiveINKEY พร้อมหน้าต่าง Terminal โชว์ log สด
+# หา path เองจากตำแหน่ง PassiveINKEY.app (ทนต่อการเปลี่ยนชื่อ/ย้ายโฟลเดอร์โปรเจกต์)
+#   run อยู่ที่  <โปรเจกต์>/PassiveINKEY.app/Contents/MacOS/run  → ถอย 3 ชั้น = รากโปรเจกต์
+# ============================================================
+ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
+CMD="$ROOT/app/start-passiveinkey.command"
+if [ ! -f "$CMD" ]; then
+  /usr/bin/osascript -e 'display dialog "ไม่พบไฟล์ start-passiveinkey.command ในโฟลเดอร์โปรเจกต์" with title "PassiveINKEY เปิดไม่ได้" buttons {"OK"} with icon stop' >/dev/null 2>&1
+  exit 1
+fi
+chmod +x "$CMD" 2>/dev/null
+# เปิดใน Terminal — log จะโชว์สด ๆ ในหน้าต่างนั้น
+exec /usr/bin/open -a Terminal "$CMD"

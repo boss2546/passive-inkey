@@ -1,6 +1,6 @@
-# KEY — Lifelog Capture 🎙️🖥️
+# PassiveINKEY — Passive Lifelog Intake 🎙️🖥️
 
-> Capture layer ของโปรเจกต์ KEY (เส้นทางสู่ digital twin)
+> Capture layer ของโปรเจกต์ PassiveINKEY (เส้นทางสู่ digital twin · นำเข้า+เก็บเท่านั้น)
 > แอป Electron หน้าต่างเดียว โปร่งใส ลอยมุมล่างขวา · **บันทึกชีวิตอัตโนมัติ: เสียง + หน้าจอ**
 > → ถอดเป็นข้อความด้วย AI (Gemini/Typhoon/Apple) เก็บลงเครื่องแยกวัน/ชั่วโมง
 
@@ -18,7 +18,7 @@ npm install
 npm start
 ```
 - ครั้งแรก macOS ขอสิทธิ์ **ไมโครโฟน** + **Screen Recording** → อนุญาตทั้งคู่ (Screen Recording ต้องปิดแอปเปิดใหม่)
-- หรือดับเบิลคลิก `KEY.app` (โฟลเดอร์บนสุด) = เปิด Terminal รัน `start-key.command` ให้เอง
+- หรือดับเบิลคลิก `PassiveINKEY.app` (โฟลเดอร์บนสุด) = เปิด Terminal รัน `start-passiveinkey.command` ให้เอง
 - ขอ Typhoon key ฟรี: playground.opentyphoon.ai/api-key
 
 **ก่อน commit ทุกครั้ง:** `node tools/selftest.js` ต้องขึ้น ✅ ทั้งหมด
@@ -71,7 +71,7 @@ app/
 │
 ├─ tools/selftest.js    🧪 เทสถาวรของไฟล์ที่มีเครื่องหมาย 🧪 — node tools/selftest.js
 ├─ widget.html · prompt.html
-├─ start-key.command    รันพร้อม log สด (KEY.app เรียกไฟล์นี้)
+├─ start-passiveinkey.command  รันพร้อม log สด (PassiveINKEY.app เรียกไฟล์นี้)
 └─ recordings/          ไฟล์ที่เก็บ (gitignore — ข้อมูลส่วนตัว ห้ามขึ้น git เด็ดขาด)
    └─ 2026-06-10/
       audio/14/14-05-32.wav   screen/14/14-05-30.jpg   ← ไฟล์ดิบ

@@ -1,7 +1,7 @@
 {
-  "name": "key-lifelog-capture",
+  "name": "passive-inkey",
   "version": "1.0.0",
-  "description": "KEY — Lifelog Capture: บันทึกเสียง+หน้าจออัตโนมัติ แล้วถอดเป็นข้อความด้วย Typhoon ASR/OCR (capture layer ของ digital twin)",
+  "description": "PassiveINKEY — Passive Lifelog Intake: นำเข้าเสียง+หน้าจออัตโนมัติแบบ passive แล้วถอดเป็นข้อความเก็บลงเครื่อง (capture layer ของ digital twin · นำเข้า+เก็บเท่านั้น ไม่ประมวลผลเพิ่ม)",
   "main": "main.js",
   "scripts": {
     "start": "electron ."

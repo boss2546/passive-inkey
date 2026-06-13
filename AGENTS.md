@@ -1,4 +1,4 @@
-# AGENTS.md — คู่มือพัฒนาโปรเจกต์ KEY สำหรับ AI
+# AGENTS.md — คู่มือพัฒนาโปรเจกต์ PassiveINKEY สำหรับ AI
 
 > ไฟล์นี้เขียนให้ **AI agent ตัวต่อไป** ที่จะมาพัฒนาโปรเจกต์นี้ อ่านให้จบก่อนแตะโค้ด
 > เป้าหมาย: ให้ AI ทุกตัวเข้าใจ "ทำอะไร ทำไม เพื่อใคร และทำงานยังไง" จนพัฒนาไปทางเดียวกันได้
@@ -8,7 +8,7 @@
 
 ## 0. อ่าน 60 วินาทีนี้ก่อน (TL;DR)
 
-**KEY — Lifelog Capture** คือแอป Electron บน macOS ที่ **อัดเสียง + จับหน้าจอตลอดเวลา** แล้ว
+**PassiveINKEY — Passive Lifelog Intake** คือแอป Electron บน macOS ที่ **อัดเสียง + จับหน้าจอตลอดเวลา** แล้ว
 **ถอดเป็นข้อความด้วย AI** เก็บลงเครื่องเป็นไฟล์ `.md` รายชั่วโมง — เป็น **capture layer ก้าวแรกของ digital twin**
 (ตัวตนดิจิทัลที่เข้าใจผู้ใช้ลึกพอจะช่วยงาน/เป็นตัวแทนได้ในอนาคต)
 
@@ -28,7 +28,7 @@
 คิด/ตัดสินใจ/ทำงานแทนได้อย่างแม่นยำ ปัญหาคือ AI ทั่วไปไม่รู้บริบทชีวิตจริงของเขาเลย
 (ประชุมอะไร คุยกับใคร ทำงานอะไรค้างอยู่ ตัดสินใจอะไรไปแล้ว)
 
-**KEY คือชั้น "เก็บข้อมูลดิบ" (capture layer)** ของวิสัยทัศน์นั้น:
+**PassiveINKEY คือชั้น "เก็บข้อมูลดิบ" (capture layer)** ของวิสัยทัศน์นั้น:
 > ถ้าจับชีวิตจริง (เสียงที่พูด + จอที่ทำงาน) มาเป็นข้อความได้ครบและแม่นยำ
 > AI ก็จะมีวัตถุดิบมากพอจะเข้าใจผู้ใช้ — แล้วชั้นถัดไป (สรุป/ค้นหา/ช่วยงาน) ค่อยต่อยอด
 
@@ -38,7 +38,7 @@
 - ต้องการคุม pipeline เองทั้งหมด (เลือกโมเดล กรองของหลอน รูปแบบไฟล์)
 
 ### ขอบเขตตอนนี้ (อย่าขยายเกินนี้ถ้าไม่ได้รับโจทย์)
-KEY ทำแค่ **capture + transcribe + เก็บไฟล์** เท่านั้น (real-time)
+PassiveINKEY ทำแค่ **นำเข้า (capture) + ถอด (transcribe) + เก็บไฟล์** เท่านั้น (real-time · ไม่ประมวลผล/วิเคราะห์เพิ่ม)
 ชั้นวิเคราะห์/สรุป/ค้นหา/เชื่อม Obsidian = **อนาคต** (มีแผนใน `docs/` แต่ยัง**ไม่ทำ**)
 
 ---
@@ -51,7 +51,7 @@ KEY ทำแค่ **capture + transcribe + เก็บไฟล์** เท�
 - ใช้ MacBook Air, GitHub: `boss2546`
 - **เขียนโค้ดเองได้ระดับหนึ่ง** แต่ให้ AI เป็นคนลงมือหลัก — เขากำกับทิศทาง+ตรวจงาน
 
-### สิ่งที่ผู้ใช้ต้องการจาก *ระบบ KEY*
+### สิ่งที่ผู้ใช้ต้องการจาก *ระบบ PassiveINKEY*
 | ต้องการ | แปลว่าในทางปฏิบัติ |
 |---|---|
 | ความเป็นส่วนตัวสูงสุด | ข้อมูลอยู่ในเครื่อง 100% · `config.js`+`recordings/` gitignored เสมอ |
@@ -117,10 +117,10 @@ KEY ทำแค่ **capture + transcribe + เก็บไฟล์** เท�
 ## 5. โครงสร้างไฟล์ — ใครทำอะไร
 
 ```
-KEY/                         ← ราก repo (GitHub: key-lifelog-capture)
+PassiveINKEY/                ← ราก repo (GitHub: passive-inkey)
 ├── AGENTS.md                📖 ไฟล์นี้ — อ่านก่อนพัฒนา
 ├── README.md                ภาพรวมสั้นสำหรับมนุษย์
-├── KEY.app/                 🚀 ตัวเปิดดับเบิลคลิก (run หา path เอง ไม่ผูกชื่อโฟลเดอร์)
+├── PassiveINKEY.app/        🚀 ตัวเปิดดับเบิลคลิก (run หา path เอง ไม่ผูกชื่อโฟลเดอร์)
 ├── docs/                    📚 เอกสารแผน/วิจัย/ดีไซน์ (ประวัติการคิด — อ่านเพื่อเข้าใจที่มา)
 ├── reports/                 📊 รายงานทดสอบโมเดล (gitignored — มี quote เสียงส่วนตัว)
 └── app/                     💻 โค้ดแอป Electron จริง (เดิมชื่อ typhoon-overlay)
@@ -146,7 +146,7 @@ KEY/                         ← ราก repo (GitHub: key-lifelog-capture)
     │   ├── selftest.js      ✅ เทสถาวร 36 ข้อ (รันก่อน commit เสมอ)
     │   └── compare-models.js เครื่องมือเทียบโมเดล ASR บน OpenRouter (ราคา+ผล)
     ├── widget.html / prompt.html
-    ├── start-key.command    สคริปต์รันแอป (หา Node 20 + npm start + โชว์ log สด)
+    ├── start-passiveinkey.command สคริปต์รันแอป (หา Node 20 + npm start + โชว์ log สด)
     └── package.json         electron ^31 · npm start = electron .
 ```
 ★ = ฟังก์ชันเพียว มี selftest คุม — แก้แล้วต้องรัน selftest
@@ -198,6 +198,11 @@ KEY/                         ← ราก repo (GitHub: key-lifelog-capture)
 
 **D6 · จัดระเบียบชื่อ (มิ.ย. 2026)** เดิมมั่ว 4 ชื่อ (tese2OCR/typhoon-overlay/key-lifelog-capture/KEY.app)
 → รวมเป็น `KEY/` (โฟลเดอร์) + `app/` (โค้ด) · launcher แก้ให้หา path เอง
+
+**D7 · เปลี่ยนชื่อแบรนด์ KEY → PassiveINKEY (มิ.ย. 2026)** เพราะสโคปจริงคือ
+"นำเข้าข้อมูลแบบ passive แล้วเก็บเท่านั้น ไม่ประมวลผลเพิ่ม" → ชื่อ PassiveINKEY (Passive + IN/ingest + KEY + ink=บันทึก)
+เปลี่ยน: โฟลเดอร์ `KEY/`→`PassiveINKEY/` · `KEY.app`→`PassiveINKEY.app` · `start-key.command`→`start-passiveinkey.command` ·
+package `key-lifelog-capture`→`passive-inkey` · Info.plist + README + ไฟล์นี้ (โค้ดในแอปไม่ต้องแก้ — ใช้ path relative อยู่แล้ว)
 
 ---
 
@@ -254,7 +259,7 @@ node tools/compare-models.js --top         # เทส 5 โมเดลเด�
 node tools/compare-models.js --repeat 4    # เทสซ้ำดู variance
 
 # เปิดแอปแบบผู้ใช้ปลายทาง
-ดับเบิลคลิก KEY.app  (เปิด Terminal โชว์ log สด)
+ดับเบิลคลิก PassiveINKEY.app  (เปิด Terminal โชว์ log สด)
 ```
 
 **ขอ key ฟรี:** Typhoon → playground.opentyphoon.ai/api-key · OpenRouter → openrouter.ai/settings/keys
@@ -272,4 +277,4 @@ node tools/compare-models.js --repeat 4    # เทสซ้ำดู variance
 
 ---
 
-*ปรับปรุงล่าสุด: 13 มิ.ย. 2026 · เขียนโดย AI agent สำหรับ AI agent · โปรเจกต์ KEY — Lifelog Capture*
+*ปรับปรุงล่าสุด: 13 มิ.ย. 2026 · เขียนโดย AI agent สำหรับ AI agent · โปรเจกต์ PassiveINKEY — Passive Lifelog Intake*
