@@ -184,6 +184,24 @@ ok('OcrTidy: ไม่รู้จัก → หน้าจอ', OT.labelApp(['
   ok('OcrTidy: คงคำ OCR จริง (มีหัวเอกสาร)', r.text.indexOf('# OCR หน้าจอ —') >= 0);
 }
 
+/* ═══════════ 6) audio-tidy (จัดเอาท์พุตเสียง — ฟังก์ชันเพียว) ═══════════ */
+const AT = require(path.join(__dirname, '..', 'lib', 'audio-tidy.js'));
+{
+  const raw = '# ถอดเสียง\n\n[บอส] สวัสดีครับวันนี้ทำงานอะไรกันบ้าง\n[คนอื่น] ทำเอกสารอยู่ครับผม\n[บอส] โอเคเดี๋ยวคุยกันนะ\n';
+  const r = AT.tidyAudio(raw, { date: '2026-06-23', hour: '09', src: 'audio-09.md' });
+  ok('AudioTidy: มี frontmatter มาตรฐานเดียวกับ OCR', r.text.indexOf('ประเภท: ถอดเสียง') >= 0);
+  ok('AudioTidy: คงคำพูดครบ (ไม่มีลูป = 3 บรรทัด)', r.lines === 3);
+  ok('AudioTidy: คงป้ายผู้พูด [บอส]', r.text.indexOf('[บอส] สวัสดีครับวันนี้ทำงานอะไรกันบ้าง') >= 0);
+}
+{
+  let raw = '# ถอดเสียง\n\n[คนอื่น] เริ่มคุยงานกันจริงจังนะตอนนี้\n';
+  for (let k = 0; k < 10; k++) raw += '[คนอื่น] นอนไป\n[คนอื่น] ใช่ไหม\n';
+  const r = AT.tidyAudio(raw, { date: '2026-06-23', hour: '09', src: 'audio-09.md' });
+  ok('AudioTidy: ตัดหลอนวนลูป (1 ช่วง)', r.loopsCut === 1 && r.lines < 8);
+  ok('AudioTidy: มีโน้ตบอกตัดลูป', r.text.indexOf('ตัดหลอนวนลูป') >= 0);
+  ok('AudioTidy: คงบรรทัดจริงก่อนลูป', r.text.indexOf('เริ่มคุยงานกันจริงจังนะตอนนี้') >= 0);
+}
+
 /* ═══════════ สรุป ═══════════ */
 retryTests().then(() => {
   console.log(`\n${fail === 0 ? '✅' : '❌'} selftest: ผ่าน ${pass} · พัง ${fail}`);

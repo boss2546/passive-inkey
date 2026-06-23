@@ -14,6 +14,7 @@ const path = require('path');
 const fs = require('fs');
 const { log } = require('./logger');
 const { tidyOcr } = require('./ocr-tidy');
+const { tidyAudio } = require('./audio-tidy');
 
 // โฟลเดอร์หลัก (อยู่ที่รากโปรเจกต์ — lib/ อยู่ลึก 1 ชั้นจึงถอย '..')
 const REC_DIR = path.join(__dirname, '..', 'recordings');
@@ -123,23 +124,36 @@ function cleanupOldRecordings(keepDays) {
   } catch (e) { log('⚠️ ลบบันทึกเก่าไม่ได้:', e.message); }
 }
 
-/** จัดเรียบ OCR ของชั่วโมงเดียว: อ่าน screen-HH.md → เขียน OCR-HH-จัดเรียบ.md (ฟังก์ชันเพียว lib/ocr-tidy)
- *  ข้ามถ้าผลล่าสุดใหม่กว่าดิบแล้ว (idempotent · ไม่เขียนซ้ำเปล่า) · ไม่แตะไฟล์ดิบ · คืน true ถ้าเขียนใหม่ */
+/** จัดเรียบ OCR ของชั่วโมงเดียว: อ่าน screen-HH.md → เขียน "ทับไฟล์เดิม" เป็นฟอร์แมตจัดเรียบ (lib/ocr-tidy)
+ *  ไฟล์เดียว ไม่มีไฟล์แยก · กันทำซ้ำด้วย marker frontmatter · ต้นฉบับภาพ .jpg ยังอยู่ครบ · คืน true ถ้าจัดใหม่ */
 function tidyHour(dayDir, hour) {
   const src = path.join(dayDir, `screen-${hour}.md`);
   if (!fs.existsSync(src)) return false;
-  const out = path.join(dayDir, `OCR-${hour}-จัดเรียบ.md`);
-  try { if (fs.existsSync(out) && fs.statSync(out).mtimeMs >= fs.statSync(src).mtimeMs) return false; } catch (e) {}
+  let raw; try { raw = fs.readFileSync(src, 'utf8'); } catch (e) { return false; }
+  if (/^---\s*\nประเภท: OCR หน้าจอ/.test(raw)) return false;          // จัดเรียบแล้ว → ข้าม
   try {
-    const raw = fs.readFileSync(src, 'utf8');
-    const r = tidyOcr(raw, { date: path.basename(dayDir), hour, src: `screen-${hour}.md` });
-    fs.writeFileSync(out, r.text);
+    const r = tidyOcr(raw, { date: path.basename(dayDir), hour, src: `screen-${hour}.md (ดิบเดิม)` });
+    fs.writeFileSync(src, r.text);                                     // ⬅️ ทับไฟล์เดิม (ไฟล์เดียว)
     return true;
   } catch (e) { log('⚠️ จัดเรียบ OCR ไม่ได้', `${path.basename(dayDir)}/screen-${hour}:`, e.message); return false; }
 }
 
-/** ไล่จัดเรียบ OCR ทุกชั่วโมงที่ "จบแล้ว" และยังไม่ได้จัด (หรือดิบเปลี่ยนหลังจัด)
- *  ข้ามชั่วโมงปัจจุบันของวันนี้ (ยังเขียนดิบอยู่ ยังไม่ครบชั่วโมง) · คืนจำนวนไฟล์ที่จัดใหม่ */
+/** จัดเรียบเสียงของชั่วโมงเดียว: อ่าน audio-HH.md → เขียน "ทับไฟล์เดิม" เป็นฟอร์แมตจัดเรียบ (lib/audio-tidy)
+ *  มาตรฐานเดียวกับ OCR · ไฟล์เดียว ไม่มีไฟล์แยก · กันทำซ้ำด้วย marker · ต้นฉบับเสียง .wav ยังอยู่ครบ · คืน true ถ้าจัดใหม่ */
+function tidyHourAudio(dayDir, hour) {
+  const src = path.join(dayDir, `audio-${hour}.md`);
+  if (!fs.existsSync(src)) return false;
+  let raw; try { raw = fs.readFileSync(src, 'utf8'); } catch (e) { return false; }
+  if (/^---\s*\nประเภท: ถอดเสียง/.test(raw)) return false;            // จัดเรียบแล้ว → ข้าม
+  try {
+    const r = tidyAudio(raw, { date: path.basename(dayDir), hour, src: `audio-${hour}.md (ดิบเดิม)` });
+    fs.writeFileSync(src, r.text);                                     // ⬅️ ทับไฟล์เดิม (ไฟล์เดียว)
+    return true;
+  } catch (e) { log('⚠️ จัดเรียบเสียงไม่ได้', `${path.basename(dayDir)}/audio-${hour}:`, e.message); return false; }
+}
+
+/** ไล่จัดเรียบทั้ง OCR + เสียง ทุกชั่วโมงที่ "จบแล้ว" และยังไม่ได้จัด (หรือดิบเปลี่ยนหลังจัด)
+ *  ข้ามชั่วโมงปัจจุบันของวันนี้ (ยังเขียนดิบอยู่) · คืนจำนวนไฟล์ที่จัดใหม่ */
 function tidyPending() {
   let n = 0;
   try {
@@ -150,10 +164,10 @@ function tidyPending() {
       const dayDir = path.join(REC_DIR, day);
       let files; try { files = fs.readdirSync(dayDir); } catch (e) { continue; }
       for (const f of files) {
-        const m = f.match(/^screen-(\d{2})\.md$/);
-        if (!m) continue;
-        if (day === today && m[1] === curHour) continue;       // ชั่วโมงนี้ยังเขียนอยู่ → ข้าม
-        if (tidyHour(dayDir, m[1])) n++;
+        let m = f.match(/^screen-(\d{2})\.md$/);
+        if (m) { if (!(day === today && m[1] === curHour)) { if (tidyHour(dayDir, m[1])) n++; } continue; }
+        m = f.match(/^audio-(\d{2})\.md$/);
+        if (m) { if (!(day === today && m[1] === curHour)) { if (tidyHourAudio(dayDir, m[1])) n++; } continue; }
       }
     }
   } catch (e) { log('⚠️ tidyPending error:', e.message); }
@@ -166,5 +180,5 @@ module.exports = {
   appendTranscript, appendScreenText,
   parseAudioPath, appendRecovered,
   cleanupOldRecordings,
-  tidyHour, tidyPending
+  tidyHour, tidyHourAudio, tidyPending
 };
