@@ -191,7 +191,7 @@ const AT = require(path.join(__dirname, '..', 'lib', 'audio-tidy.js'));
   const r = AT.tidyAudio(raw, { date: '2026-06-23', hour: '09', src: 'audio-09.md' });
   ok('AudioTidy: มี frontmatter มาตรฐานเดียวกับ OCR', r.text.indexOf('ประเภท: ถอดเสียง') >= 0);
   ok('AudioTidy: คงคำพูดครบ (ไม่มีลูป = 3 บรรทัด)', r.lines === 3);
-  ok('AudioTidy: คงป้ายผู้พูด [บอส]', r.text.indexOf('[บอส] สวัสดีครับวันนี้ทำงานอะไรกันบ้าง') >= 0);
+  ok('AudioTidy: หัวผู้พูดแบบอ่านง่าย **บอส:**', r.text.indexOf('**บอส:**') >= 0 && r.text.indexOf('สวัสดีครับวันนี้ทำงานอะไรกันบ้าง') >= 0);
 }
 {
   let raw = '# ถอดเสียง\n\n[คนอื่น] เริ่มคุยงานกันจริงจังนะตอนนี้\n';

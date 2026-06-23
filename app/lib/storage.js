@@ -144,9 +144,9 @@ function tidyHourAudio(dayDir, hour) {
   const src = path.join(dayDir, `audio-${hour}.md`);
   if (!fs.existsSync(src)) return false;
   let raw; try { raw = fs.readFileSync(src, 'utf8'); } catch (e) { return false; }
-  if (/^---\s*\nประเภท: ถอดเสียง/.test(raw)) return false;            // จัดเรียบแล้ว → ข้าม
   try {
     const r = tidyAudio(raw, { date: path.basename(dayDir), hour, src: `audio-${hour}.md (ดิบเดิม)` });
+    if (r.text === raw) return false;                                  // เหมือนเดิมแล้ว → ไม่เขียนซ้ำ (กันทำซ้ำ/อัปเกรดฟอร์แมตได้)
     fs.writeFileSync(src, r.text);                                     // ⬅️ ทับไฟล์เดิม (ไฟล์เดียว)
     return true;
   } catch (e) { log('⚠️ จัดเรียบเสียงไม่ได้', `${path.basename(dayDir)}/audio-${hour}:`, e.message); return false; }
