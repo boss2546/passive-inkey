@@ -30,7 +30,7 @@ npm start
  │ ไมค์ → ScriptProcessor            │ IPC  │                                   │
  │  → downsample 16kHz → RollingBuf  │────► │ transcribe: เก็บ .wav → asr.js     │
  │  → ตัดชิ้นทุก intervalSec (+overlap)│      │  engine หลัก → (พัง) → Typhoon     │
- │  → silence gate → encodeWAV       │ ◄────│  ← ข้อความที่กรองแล้ว               │
+ │  → encodeWAV                      │ ◄────│  ← ข้อความที่กรองแล้ว               │
  │  → mergeText ตัดซ้ำ → โชว์+ส่ง delta│────► │ append ลง audio-HH.md             │
  └───────────────────────────────────┘      │                                   │
                                             │ screen-recorder: probe เล็กทุก 3s │
@@ -63,7 +63,7 @@ app/
 │  └─ windows.js           สร้าง/จัดการหน้าต่าง widget + prompt
 │
 ├─ ui/                  ── ฝั่ง Renderer (โหลดเรียงตาม widget.html) ──
-│  ├─ audio-dsp.js         🧪 RollingBuffer / downsample / encodeWAV / peakLevel
+│  ├─ audio-dsp.js         🧪 RollingBuffer / downsample / encodeWAV
 │  ├─ merge.js             🧪 mergeText ตัด overlap (รู้จักป้ายผู้พูด)
 │  ├─ widget.js            ตรรกะวิดเจ็ต: UI + อัดเสียง + คิวถอดตามลำดับ
 │  ├─ prompt.js            หน้าจอเต็ม "แตะเพื่อเริ่ม"
@@ -83,11 +83,11 @@ app/
 1. `widget.js startAudio()` — ขอไมค์ → AudioContext → ScriptProcessor 4096 samples
 2. ทุก callback: `downsample()` ลง 16kHz → `ring.push()` (RollingBuffer ใช้ **index สัมบูรณ์** — `base` คือจำนวน sample ที่ถูกทิ้งไปแล้ว ดังนั้น slice ด้วยตำแหน่งเดิมได้เสมอ)
 3. ทุก `intervalSec` วิ: `fireChunk()` ตัดช่วง `[prevEnd − overlapSec, ตอนนี้]`
-   - **silence gate**: `peakLevel < silenceThreshold` → ข้ามทั้งชิ้น (ไม่ยิง API ไม่เขียนไฟล์)
-   - ผ่าน → `encodeWAV` → **เข้าคิว** `queue = queue.then(...)` — คิวบังคับชิ้นเรียงตามเวลาเสมอ แม้ API ช้ากว่า interval (ไม่งั้นผลกลับสลับ ข้อความเรียงผิด)
+   - ชิ้นสั้นกว่า 1 วิ → ข้าม (ไม่มี silence gate แล้ว — ลบใน D2 · ยิงทุกชิ้นที่ยาวพอ)
+   - `encodeWAV` → **เข้าคิว** `queue = queue.then(...)` — คิวบังคับชิ้นเรียงตามเวลาเสมอ แม้ API ช้ากว่า interval (ไม่งั้นผลกลับสลับ ข้อความเรียงผิด)
 4. ฝั่ง main `transcribe` handler: `storage.saveAudio()` เก็บ .wav → `asr.transcribeAudio()`
 5. `asr.js` เลือกเครื่องยนต์ตาม `config.asrEngine`:
-   - `openrouter` (ใช้อยู่) → Gemini ผ่าน OpenRouter · แนบบริบท (`sttContext` + ข้อความก่อนหน้า `lastGoodText`) · `temperature 0` · เพดาน token ตามความยาวเสียง
+   - `openrouter` (ใช้อยู่) → Gemini ผ่าน OpenRouter · `temperature 0` (หลอนน้อยสุด) · เพดาน token ตามความยาวเสียง · **ไม่แนบบริบท/glossary** (แกนล้วน — ดู asr.js)
    - ทุกเครื่องยนต์: ผลผ่าน `sanitizeTranscript()` แล้วเช็ค `looksLikeHallucination()` — ของหลอนทิ้งทั้งชิ้น
    - เครื่องยนต์หลักล้มเหลว → **fallback Typhoon อัตโนมัติเสมอ** (log `↩️`)
 6. กลับมา renderer: `mergeText(fullText, ใหม่)` ตัดส่วนทับซ้อน → `delta` (เฉพาะส่วนงอก) ส่งไป append ไฟล์ `audio-HH.md` → จอโชว์ท้ายข้อความ
@@ -104,23 +104,21 @@ app/
 
 | กลุ่ม | ค่า | ความหมาย / ค่าที่ใช้อยู่ |
 |---|---|---|
-| API | `apiKey` `baseUrl` | Typhoon (ใช้ถอด fallback + OCR) |
-| เสียง | `asrEngine` | `openrouter` (ใช้อยู่) · `gemini` ตรง · `apple` ในเครื่อง · `typhoon` |
+| API | `apiKey` `baseUrl` | Typhoon key + ปลายทาง (ใช้ถอด fallback + OCR) |
+| เสียง | `asrEngine` | `openrouter` (ใช้อยู่) · `gemini` ตรง · `typhoon` (และเป็น fallback อัตโนมัติเสมอ) |
+| | `model` | โมเดล Typhoon (เครื่องยนต์สำรอง) = `typhoon-asr-realtime` |
 | | `intervalSec` / `overlapSec` | 30 / 5 — ตัดชิ้น/ทับซ้อน (วินาที) |
 | | `firstFireSec` | 5 — ชิ้นแรกเร็วพิเศษให้รู้สึกเรียลไทม์ |
-| | `silenceSkip` / `silenceThreshold` | ข้ามชิ้นเงียบสนิท (peak < 0.0025) ไม่ยิง API |
-| บริบท | `sttContext` | "พจนานุกรมผู้พูด" — ยิ่งตรงชีวิตจริง สะกดชื่อยิ่งถูก |
-| | `sttRollingContext` / `sttRollingChars` | แนบท้ายข้อความก่อนหน้า 220 ตัว ให้ถอดต่อเนื่อง |
-| | `speakerDiarization` | ป้าย "บอส:" หน้าประโยค (merge.js รองรับป้ายแล้ว) |
-| | `appleDraftAssist` | ปิดอยู่ — เปิด = Apple ถอดร่างก่อนส่งช่วยโมเดล |
-| จอ | `screenCaptureSec` `screenChangeThreshold` `screenProbeDim` | จังหวะ/เกณฑ์/ขนาด probe |
+| จอ | `ocrModel` `screenCaptureSec` `screenChangeThreshold` `screenProbeDim` | โมเดล/จังหวะ/เกณฑ์/ขนาด probe |
 | | `ocrMaxPerMin` `ocrHeartbeatSec` `ocrImageDim` | เพดาน/กันพลาด/ขนาดภาพส่ง |
 | พฤติกรรม | `autoStartOnBoot` `promptOnWake` | เปิดตอนล็อกอิน / เด้งถามตอนตื่น |
 | | `keepDays` | 0 = เก็บตลอด · >0 = ลบโฟลเดอร์วันเก่ากว่านี้ตอนเปิดแอป |
-| OpenRouter | `openrouterModel` | `google/gemini-3-flash-preview` (เทสชนะ 8/8 — 9 มิ.ย.) |
+| OpenRouter | `openrouterApiKey` `openrouterBaseUrl` | บัญชี/ปลายทาง OpenRouter |
+| | `openrouterModel` | `google/gemini-3.1-flash-lite` (เทสชนะ: นิ่งสุด 4 รอบ + ไม่พลิกความหมาย + คุ้ม — 12 มิ.ย.) |
+| | `openrouterReasoning` | `{enabled:false}` — ปิด thinking (ถอดเสียงไม่ต้องคิด เร็ว + กันความคิดรั่ว) |
 | | `openrouterProviders` | `google-ai-studio` (BYOK ฟรี 1,000 ครั้ง/วัน) → `google-vertex` (เครดิต) |
-| | `openrouterMaxTokens` | เพดานกันลูปเผา token (ของจริงคำนวณตามความยาวเสียงใน asr.js) |
-| Gemini | `geminiApiKey` ฯลฯ | สำรอง/nightly (บิล Google ยังปิด — รอจ่ายปลดเครดิต) |
+| | (token cap) | ไม่มี field — คำนวณอัตโนมัติใน asr.js (≈ วินาที×16) |
+| Gemini | `geminiApiKey` `geminiBaseUrl` `geminiSttModel` | สำรอง ยิง Google ตรง (บิล Google ปิดอยู่ เสี่ยง 403) |
 
 ## 7. การเทส
 
@@ -128,7 +126,7 @@ app/
 node tools/selftest.js     # ตรรกะเพียวทั้งหมด: filters / merge / dsp — ต้อง ✅ ก่อน commit เสมอ
 npm start                  # เทสจริง: อัดพูด 1 นาที ดู log ใน Terminal + ไฟล์ใน recordings/
 ```
-จุดสังเกตใน log ตอนเทสจริง: `✂️ ตัด...เข้าคิวถอด` → `💰 รอบนี้ ฿...` → `✅ ถอดได้` · เงียบ = `🔇 ข้ามชิ้นเงียบ` · เครื่องยนต์หลักพัง = `↩️ ... fallback`
+จุดสังเกตใน log ตอนเทสจริง: `✂️ ตัดช่วงเสียง ...s` → `💰 รอบนี้ ฿...` → `✅ ถอดได้` · เครื่องยนต์หลักพัง = `↩️ ... → สลับไป Typhoon API (สำรอง)`
 
 ## 8. ปัญหาที่เคยเจอจริง + วิธีแก้ (สะสมไว้ อย่าลบ)
 
@@ -159,4 +157,5 @@ npm start                  # เทสจริง: อัดพูด 1 นา�
 - เคยมี key + recordings หลุดขึ้น GitHub (มิ.ย. 2026) — ล้าง history แล้ว + key เก่าต้อง rotate ทิ้ง
 
 ---
-*ยกเครื่องครั้งใหญ่ 10 มิ.ย. 2026: แยก text-filters, merge v2 (ป้ายผู้พูด), คิวถอดตามลำดับ, silence gate, จับจอ 2 ขั้น, จำกัด RAM, whitelist config สู่ renderer, selftest ถาวร*
+*ยกเครื่องครั้งใหญ่ 10 มิ.ย. 2026: แยก text-filters, merge v2 (ป้ายผู้พูด), คิวถอดตามลำดับ, จับจอ 2 ขั้น, จำกัด RAM, whitelist config สู่ renderer, selftest ถาวร*
+*ปรับ README ให้ตรงโค้ดจริง 13 มิ.ย. 2026: เอา silence gate/peakLevel + config fields ที่ลบใน D2 ออก, แก้ชื่อโมเดลเป็น gemini-3.1-flash-lite*

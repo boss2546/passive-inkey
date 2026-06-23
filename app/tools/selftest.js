@@ -67,6 +67,24 @@ ok('Halluc: ไม่ส่ง seconds → กฎใหม่ไม่ทำง�
 // sanitize รวม: ลำดับถูก (chain → loop → status)
 eq('Sanitize: รวมทุกชั้น', F.sanitizeTranscript('ข้อความที่ถอดได้ 00:01 00:02 ไปต่อ ฮ่าๆๆๆๆๆๆ'), 'ไปต่อ ฮ่าๆๆ');
 
+// 🆕 ยุบเว้นวรรคทีละพยางค์ (เคสจริง 13 มิ.ย. รันสัมมนา — Gemini ซอยพยางค์)
+eq('ThaiSp: ซอยพยางค์ → ยุบ', F.collapseThaiSpaces('นะ คะ แล้ว โอกาส ของ หนัง ไทย ก็ ก็ น่า สน ใจ'),
+   'นะคะแล้วโอกาสของหนังไทยก็ก็น่าสนใจ');
+// คงช่องว่างรอบอังกฤษ แม้ชิ้นนั้นจะถูกซอยพยางค์
+eq('ThaiSp: คงช่องว่างรอบอังกฤษ', F.collapseThaiSpaces('นะ คะ ผม ทำ AI ก็ ได้ ดี'), 'นะคะผมทำ AI ก็ได้ดี');
+// คงช่องว่างก่อนตัวเลข
+eq('ThaiSp: คงช่องว่างก่อนเลข', F.collapseThaiSpaces('ไป ไป ซื้อ ไม่ น่า ได้ สัก 10 นาที'), 'ไปไปซื้อไม่น่าได้สัก 10 นาที');
+// ข้อความไทยปกติ (วลีคั่นช่องว่าง คำยาว) ห้ามโดนยุบ
+eq('ThaiSp: วลีปกติรอด', F.collapseThaiSpaces('ผมชอบกินข้าว เธอชอบกินก๋วยเตี๋ยว เขาชอบกินส้มตำ ทุกคนหิวมาก พวกเราไปกินกัน ตอนเย็นนี้'),
+   'ผมชอบกินข้าว เธอชอบกินก๋วยเตี๋ยว เขาชอบกินส้มตำ ทุกคนหิวมาก พวกเราไปกินกัน ตอนเย็นนี้');
+
+// 🆕 กันความลับหลุดลงไฟล์ (เคสจริง 13 มิ.ย.: OCR จับ API key ลง screen-12.md)
+eq('Secret: ลบ OpenRouter key', F.redactSecrets('Your new key: sk-or-v1-40c39de6d9e8bef9d3bdecf6cad9bc702 copy'),
+   'Your new key: sk-‹REDACTED› copy');
+eq('Secret: ลบ Google key', F.redactSecrets('key AIzaSyA1234567890abcdefghij1234567 end'), 'key AIza‹REDACTED› end');
+eq('Secret: ลบ Bearer token', F.redactSecrets('Authorization: Bearer abcdefghij1234567890XYZ'), 'Authorization: Bearer ‹REDACTED›');
+eq('Secret: ข้อความปกติไม่โดนแตะ', F.redactSecrets('วันนี้คุยเรื่อง deploy กับ AWS'), 'วันนี้คุยเรื่อง deploy กับ AWS');
+
 /* ═══════════ 2) mergeText ═══════════ */
 
 // overlap ตรงตัว (เคสหลักดั้งเดิม)
@@ -115,6 +133,59 @@ ok('DSP: downsample 48k→16k ยาว 1/3', Math.abs(dsp.downsample(new Float3
   ok('WAV: ขนาด = 44 + samples×2', blob.size === 44 + 3 * 2);
 }
 
+/* ═══════════ 4) storage path-parse + retry-queue (P1) ═══════════ */
+const fs = require('fs');
+const storage = require(path.join(__dirname, '..', 'lib', 'storage.js'));
+const rq = require(path.join(__dirname, '..', 'lib', 'retry-queue.js'));
+const QF = path.join(__dirname, '..', 'retry-pending.json');
+
+// แยก day/hour จาก path ไฟล์เสียง (ใช้เขียน "ข้อความกู้คืน" ลงไฟล์ชั่วโมงเดิม)
+eq('Path: แยก day/hour', storage.parseAudioPath('/x/PassiveINKEY/app/recordings/2026-06-13/audio/16/16-48-47.wav'),
+   { day: '2026-06-13', hour: '16' });
+eq('Path: รูปแบบไม่ตรง → null', storage.parseAudioPath('/tmp/foo.wav'), null);
+
+async function retryTests() {
+  try { fs.unlinkSync(QF); } catch (e) {}        // เริ่มจากคิวว่าง (กันผลตกค้างจากรันก่อน)
+  rq.load();
+  const recovered = [];
+  rq.enqueue('/r/2026-06-13/audio/16/16-48-47.wav');
+  rq.enqueue('/r/2026-06-13/audio/16/16-49-17.wav');
+  rq.enqueue('/r/2026-06-13/audio/16/16-48-47.wav');   // ซ้ำ — ต้องไม่เพิ่ม
+  ok('Retry: enqueue กันซ้ำ', rq.size() === 2);
+  // ออนไลน์: ถอดสำเร็จ → onText + เอาออกจากคิว (batch 1 ทำทีละชิ้น)
+  await rq.tick({ readFile: () => Buffer.from([1, 2, 3]),
+    transcribe: async () => ({ text: 'กู้คืนได้' }), onText: (p, t) => recovered.push(t), batch: 1 });
+  ok('Retry: สำเร็จ → เรียก onText', recovered.length === 1 && recovered[0] === 'กู้คืนได้');
+  ok('Retry: เอาชิ้นสำเร็จออกจากคิว', rq.size() === 1);
+  // ยังเน็ตหลุด: ถอด error → คงอยู่ในคิว (นับครั้ง)
+  await rq.tick({ readFile: () => Buffer.from([1]), transcribe: async () => ({ error: 'fetch failed' }), onText: () => {}, batch: 5 });
+  ok('Retry: เน็ตหลุด → คงในคิว', rq.size() === 1);
+  // ไฟล์หาย (ถูก cleanup) → เลิกตาม
+  await rq.tick({ readFile: () => { throw new Error('ENOENT'); }, transcribe: async () => ({ text: '' }), onText: () => {}, batch: 5 });
+  ok('Retry: ไฟล์หาย → เอาออกจากคิว', rq.size() === 0);
+  rq.stop();
+  try { fs.unlinkSync(QF); } catch (e) {}
+}
+
+/* ═══════════ 5) ocr-tidy (จัดฟอร์แมต OCR — ฟังก์ชันเพียว) ═══════════ */
+const OT = require(path.join(__dirname, '..', 'lib', 'ocr-tidy.js'));
+ok('OcrTidy: ลอกตาราง HTML → |', OT.cleanBody('<table><tr><td>คู่แข่ง</td><td>จุดอ่อนเยอะ</td></tr></table>').join(' ').indexOf('คู่แข่ง | จุดอ่อนเยอะ') >= 0);
+eq('OcrTidy: ยุบ JSON role/content', OT.tidyJson('{\n"role": "A",\n"content": "B"\n}'), '- A -> B');
+ok('OcrTidy: ตัดแถวเลขปฏิทิน (เหลือ 0 บรรทัด)', OT.cleanBody('21 22 23 24 25 26 27 28 29 30').length === 0);
+ok('OcrTidy: decode &gt; entity', OT.cleanBody('โค้ด a &gt; b ตรงนี้').join('').indexOf('>') >= 0);
+ok('OcrTidy: ป้ายแอป JDSP', OT.labelApp(['ระบบ JDSP เป้าหมายร่วม']) === 'JDSP (ระบบเหล่าทัพ)');
+ok('OcrTidy: ป้ายแอป LINE', OT.labelApp(['ค้นหาข้อความและห้องแชท ทดสอบ']) === 'LINE');
+ok('OcrTidy: ไม่รู้จัก → หน้าจอ', OT.labelApp(['ข้อความทั่วไปไม่มีคีย์เวิร์ด']) === 'หน้าจอ');
+{
+  const raw = '# OCR\n\n## 09:00:01\n\nประโยคทดสอบซ้ำข้ามช็อตยาวพอสมควร\n\n## 09:00:02\n\nประโยคทดสอบซ้ำข้ามช็อตยาวพอสมควร\nบรรทัดใหม่ที่ไม่เคยปรากฏมาก่อนเลย\n';
+  const r = OT.tidyOcr(raw, { date: '2026-06-23', hour: '09', src: 'screen-09.md' });
+  ok('OcrTidy: ตัดบรรทัดซ้ำข้ามช็อต เหลือครั้งเดียว', (r.text.match(/ประโยคทดสอบซ้ำข้ามช็อตยาวพอสมควร/g) || []).length === 1);
+  ok('OcrTidy: เก็บบรรทัดใหม่ครบ ไม่เสียข้อมูล', r.text.indexOf('บรรทัดใหม่ที่ไม่เคยปรากฏมาก่อนเลย') >= 0);
+  ok('OcrTidy: คงคำ OCR จริง (มีหัวเอกสาร)', r.text.indexOf('# OCR หน้าจอ —') >= 0);
+}
+
 /* ═══════════ สรุป ═══════════ */
-console.log(`\n${fail === 0 ? '✅' : '❌'} selftest: ผ่าน ${pass} · พัง ${fail}`);
-process.exit(fail === 0 ? 0 : 1);
+retryTests().then(() => {
+  console.log(`\n${fail === 0 ? '✅' : '❌'} selftest: ผ่าน ${pass} · พัง ${fail}`);
+  process.exit(fail === 0 ? 0 : 1);
+}).catch(e => { console.log('❌ retryTests error:', e); process.exit(1); });

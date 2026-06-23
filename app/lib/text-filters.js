@@ -46,15 +46,46 @@ function collapseLoops(text) {
   return out.join('\n').trim();
 }
 
-/* ----- 3) กันโมเดลตอบประโยคบอกสถานะแทนค่าว่าง ----- */
+/* ----- 3) ยุบ "เว้นวรรคทีละพยางค์" ของ Gemini -----
+ * Gemini 3.1 บางชิ้นคืนข้อความเว้นวรรคทุกพยางค์ เช่น "นะ คะ แล้ว โอกาส ของ หนัง ไทย"
+ * (เจอบ่อยมากในรันจริง 13 มิ.ย. งานสัมมนา 6 ชม. ~20-30% ของชิ้น) ทำให้ไฟล์อ่านยาก
+ * วิธีจับ: ดูเฉพาะ "บรรทัดที่ถูกซอยพยางค์" (โทเคนไทยสั้น ๆ หลายตัว) แล้วค่อยยุบ
+ *   - ห้ามยุบช่องว่างวลีปกติ (ไทยใช้ space คั่นวลี/ประโยค) → เช็คความหนาแน่นก่อน
+ *   - คงช่องว่างรอบอังกฤษ/ตัวเลข (ยุบเฉพาะ ไทย␣ไทย ด้วย lookahead ไม่กินตัวหลัง) */
+const THAI = '\\u0E00-\\u0E7F';
+function collapseThaiSpaces(text) {
+  if (!text || text.indexOf(' ') < 0) return text;
+  const onlyThai = new RegExp(`^[${THAI}]+$`);
+  const gap = new RegExp(`([${THAI}]) +(?=[${THAI}])`, 'g');
+  return text.split('\n').map(line => {
+    const thai = line.split(/\s+/).filter(t => onlyThai.test(t)); // โทเคนไทยล้วน
+    if (thai.length < 6) return line;                              // สั้นไป—ไม่ใช่ซอยพยางค์
+    const avg = thai.reduce((s, t) => s + t.length, 0) / thai.length;
+    if (avg > 4) return line;                                      // คำยาว = วลีปกติ ไม่แตะ
+    return line.replace(gap, '$1');                                // ซอยพยางค์ชัด → ยุบ
+  }).join('\n');
+}
+
+/* ----- 4) กันโมเดลตอบประโยคบอกสถานะแทนค่าว่าง ----- */
 function stripStatusPhrase(text) {
   if (text.length < 40 && /ไม่มีเสียง|ไม่ได้ยิน|เงียบ|no speech/i.test(text)) return '';
   return text;
 }
 
+/* ----- กันความลับหลุดลงไฟล์ (โดยเฉพาะ OCR หน้าจอ) -----
+ * เจอจริง 13 มิ.ย.: เปิดหน้า openrouter.ai → OCR จับ API key เขียนลง screen-12.md (13 บรรทัด)
+ * ลบ pattern ที่เป็นคีย์/โทเคนก่อนบันทึก — กันความลับ leak ลงไฟล์ lifelog */
+function redactSecrets(text) {
+  if (!text) return text;
+  return text
+    .replace(/sk-[A-Za-z0-9_-]{16,}/g, 'sk-‹REDACTED›')          // OpenAI/OpenRouter/Anthropic
+    .replace(/AIza[A-Za-z0-9_-]{20,}/g, 'AIza‹REDACTED›')         // Google API key
+    .replace(/\bBearer\s+[A-Za-z0-9._-]{20,}/gi, 'Bearer ‹REDACTED›'); // auth header
+}
+
 /* ----- รวมทุกตัวกรอง (ใช้ตัวนี้เสมอ — ลำดับสำคัญ) ----- */
 function sanitizeTranscript(text) {
-  return stripStatusPhrase(collapseLoops(stripTimestamps(text)));
+  return stripStatusPhrase(collapseThaiSpaces(collapseLoops(stripTimestamps(text))));
 }
 
 /* ----- ตรวจ "ของหลอน" — คืน true = ทิ้งทั้งชิ้น -----
@@ -75,6 +106,6 @@ function looksLikeHallucination(text, hitCeiling, outTokens = 0, seconds = 0) {
 }
 
 module.exports = {
-  stripTimestamps, collapseLoops, stripStatusPhrase,
-  sanitizeTranscript, looksLikeHallucination
+  stripTimestamps, collapseLoops, collapseThaiSpaces, stripStatusPhrase,
+  redactSecrets, sanitizeTranscript, looksLikeHallucination
 };

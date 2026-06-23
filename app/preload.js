@@ -13,7 +13,10 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   // ---- ขอข้อมูล / สั่งงานแล้วรอผล ----
   getConfig:   () => ipcRenderer.invoke('get-config'),
+  getBossPrint:() => ipcRenderer.invoke('get-bossprint'),
   transcribe:  (bytes) => ipcRenderer.invoke('transcribe', { bytes }),
+  transcribeDiar: (bytes) => ipcRenderer.invoke('transcribe-diar', { bytes }),  // v3: ถอด+แยกผู้พูด
+  chatRefine:  (prompt) => ipcRenderer.invoke('chat-refine', { prompt }),       // v3: Pass 2 ตรวจบริบท
   setMode:     (mode) => ipcRenderer.invoke('set-mode', { mode }),
 
   // ---- สั่งทางเดียว ----

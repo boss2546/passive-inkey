@@ -13,6 +13,7 @@
 const path = require('path');
 const fs = require('fs');
 const { log } = require('./logger');
+const { tidyOcr } = require('./ocr-tidy');
 
 // โฟลเดอร์หลัก (อยู่ที่รากโปรเจกต์ — lib/ อยู่ลึก 1 ชั้นจึงถอย '..')
 const REC_DIR = path.join(__dirname, '..', 'recordings');
@@ -74,6 +75,27 @@ function appendTranscript(text) {
   catch (e) { log('⚠️ เขียน audio .md ไม่ได้:', e.message); }
 }
 
+/** แยก day/hour จาก path ไฟล์เสียง (.../recordings/<วัน>/audio/<HH>/<เวลา>.wav)
+ *  คืน { day, hour } หรือ null ถ้ารูปแบบไม่ตรง (ฟังก์ชันเพียว — เทสใน selftest) */
+function parseAudioPath(wavPath) {
+  const m = String(wavPath).replace(/\\/g, '/').match(/\/(\d{4}-\d{2}-\d{2})\/audio\/(\d{2})\//);
+  return m ? { day: m[1], hour: m[2] } : null;
+}
+
+/** ต่อท้ายข้อความ "ที่กู้คืนภายหลัง" ลงไฟล์รายชั่วโมงให้ตรงเวลาเดิมของไฟล์เสียง (P1 · 13 มิ.ย.)
+ *  ใส่ป้าย [กู้คืน] เพราะมาช้า (อาจไม่เรียงเป๊ะกับของสด) — แต่ดีกว่าปล่อยให้เสียงหายถาวรตอนเน็ตหลุด */
+function appendRecovered(wavPath, text) {
+  try {
+    const p = parseAudioPath(wavPath);
+    if (!p) { appendTranscript(' ' + text); return; }       // เผื่อ parse ไม่ได้ — ลงไฟล์ชั่วโมงปัจจุบัน
+    fs.mkdirSync(path.join(REC_DIR, p.day), { recursive: true });
+    const file = path.join(REC_DIR, p.day, `audio-${p.hour}.md`);
+    if (!fs.existsSync(file))
+      fs.writeFileSync(file, `# ถอดเสียง — ${p.day} ช่วง ${p.hour}:00–${p.hour}:59\n\n`);
+    fs.appendFileSync(file, ` [กู้คืน] ${text}`);
+  } catch (e) { log('⚠️ เขียน audio (กู้คืน) ไม่ได้:', e.message); }
+}
+
 /** ต่อท้าย OCR หน้าจอ (มี timestamp กำกับ) ลงไฟล์รายชั่วโมง */
 function appendScreenText(md) {
   try {
@@ -101,9 +123,48 @@ function cleanupOldRecordings(keepDays) {
   } catch (e) { log('⚠️ ลบบันทึกเก่าไม่ได้:', e.message); }
 }
 
+/** จัดเรียบ OCR ของชั่วโมงเดียว: อ่าน screen-HH.md → เขียน OCR-HH-จัดเรียบ.md (ฟังก์ชันเพียว lib/ocr-tidy)
+ *  ข้ามถ้าผลล่าสุดใหม่กว่าดิบแล้ว (idempotent · ไม่เขียนซ้ำเปล่า) · ไม่แตะไฟล์ดิบ · คืน true ถ้าเขียนใหม่ */
+function tidyHour(dayDir, hour) {
+  const src = path.join(dayDir, `screen-${hour}.md`);
+  if (!fs.existsSync(src)) return false;
+  const out = path.join(dayDir, `OCR-${hour}-จัดเรียบ.md`);
+  try { if (fs.existsSync(out) && fs.statSync(out).mtimeMs >= fs.statSync(src).mtimeMs) return false; } catch (e) {}
+  try {
+    const raw = fs.readFileSync(src, 'utf8');
+    const r = tidyOcr(raw, { date: path.basename(dayDir), hour, src: `screen-${hour}.md` });
+    fs.writeFileSync(out, r.text);
+    return true;
+  } catch (e) { log('⚠️ จัดเรียบ OCR ไม่ได้', `${path.basename(dayDir)}/screen-${hour}:`, e.message); return false; }
+}
+
+/** ไล่จัดเรียบ OCR ทุกชั่วโมงที่ "จบแล้ว" และยังไม่ได้จัด (หรือดิบเปลี่ยนหลังจัด)
+ *  ข้ามชั่วโมงปัจจุบันของวันนี้ (ยังเขียนดิบอยู่ ยังไม่ครบชั่วโมง) · คืนจำนวนไฟล์ที่จัดใหม่ */
+function tidyPending() {
+  let n = 0;
+  try {
+    if (!fs.existsSync(REC_DIR)) return 0;
+    const now = new Date(), today = dayStr(now), curHour = pad(now.getHours());
+    for (const day of fs.readdirSync(REC_DIR)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) continue;
+      const dayDir = path.join(REC_DIR, day);
+      let files; try { files = fs.readdirSync(dayDir); } catch (e) { continue; }
+      for (const f of files) {
+        const m = f.match(/^screen-(\d{2})\.md$/);
+        if (!m) continue;
+        if (day === today && m[1] === curHour) continue;       // ชั่วโมงนี้ยังเขียนอยู่ → ข้าม
+        if (tidyHour(dayDir, m[1])) n++;
+      }
+    }
+  } catch (e) { log('⚠️ tidyPending error:', e.message); }
+  return n;
+}
+
 module.exports = {
   REC_DIR, recordingsDir,
   saveAudio, saveScreenshot,
   appendTranscript, appendScreenText,
-  cleanupOldRecordings
+  parseAudioPath, appendRecovered,
+  cleanupOldRecordings,
+  tidyHour, tidyPending
 };

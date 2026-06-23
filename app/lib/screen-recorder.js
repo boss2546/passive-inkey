@@ -19,6 +19,7 @@ const { ocrImage } = require('./ocr');
 let on = false;            // กำลังจับหน้าจออยู่ไหม
 let timer = null;          // ตัวจับเวลา
 let lastSig = null;        // ลายเซ็นของภาพที่ OCR ล่าสุด
+let pendingSig = null;     // ลายเซ็น "จอที่เพิ่งเปลี่ยนแต่ยังไม่นิ่ง" (รอจังหวะหน้า — C)
 let lastOcrAt = 0;         // เวลาที่ OCR ครั้งล่าสุด (ms)
 let ocrTimes = [];         // เวลาที่ยิง OCR ใน 60 วิล่าสุด (สำหรับคุม rate)
 let onStateChange = () => {}; // callback แจ้งสถานะกลับ (main ใช้ส่งให้วิดเจ็ต)
@@ -81,22 +82,31 @@ async function tick() {
     const sig = signature(probe);
     const score = lastSig ? diffScore(sig, lastSig) : 999;
     const idleTooLong = (Date.now() - lastOcrAt) > CONFIG.ocrHeartbeatSec * 1000;
+    const changed = score >= CONFIG.screenChangeThreshold;
 
-    if (score >= CONFIG.screenChangeThreshold || idleTooLong || lastSig === null) {
-      if (canOcrNow()) {
-        lastSig = sig;
-        const full = await captureThumbnail(CONFIG.ocrImageDim);   // ภาพใหญ่เฉพาะตอนนี้
-        if (!full) return;
-        const jpg = full.toJPEG(80);
-        saveScreenshot(jpg);
-        ocrTimes.push(Date.now()); lastOcrAt = Date.now();
-        log('🖼️ ส่ง OCR หน้าจอ', `${(jpg.length / 1024 | 0)}KB ...`);
-        const md = await ocrImage(jpg);
-        if (md) appendScreenText(md);
-      } else {
-        log(`⏳ ข้าม OCR (กัน rate limit ${CONFIG.ocrMaxPerMin}/นาที)`);
-      }
+    // ตัดสินใจว่าจะ OCR ไหม — "รอจอนิ่ง" (C · 13 มิ.ย.): จอเปลี่ยนแล้ว "รอให้นิ่ง 1 จังหวะ"
+    // ก่อนค่อยจับ กันจับเฟรมระหว่างสลับหน้าต่าง/เลื่อนจอ (เบลอ/ซ้ำ) ที่ทำ OCR ชน 408/429/503
+    let go = false;
+    if (lastSig === null || idleTooLong) {
+      go = true;                                                 // ภาพแรก / heartbeat จอนิ่งนาน → จับเลย
+    } else if (changed) {
+      if (!CONFIG.ocrStableWait) go = true;                      // ปิดโหมดรอนิ่ง = พฤติกรรมเดิม
+      else if (pendingSig && diffScore(sig, pendingSig) < CONFIG.screenChangeThreshold) go = true; // นิ่งแล้ว
+      else { pendingSig = sig; return; }                         // เพิ่งเปลี่ยน/ยังขยับ → รอจังหวะหน้า
+    } else {
+      return;                                                    // จอไม่เปลี่ยน + ยังไม่ถึง heartbeat → ข้าม
     }
+
+    if (!canOcrNow()) { log(`⏳ ข้าม OCR (กัน rate limit ${CONFIG.ocrMaxPerMin}/นาที)`); return; }
+    lastSig = sig; pendingSig = null;
+    const full = await captureThumbnail(CONFIG.ocrImageDim);     // ภาพใหญ่เฉพาะตอนนี้
+    if (!full) return;
+    const jpg = full.toJPEG(80);
+    saveScreenshot(jpg);
+    ocrTimes.push(Date.now()); lastOcrAt = Date.now();
+    log('🖼️ ส่ง OCR หน้าจอ', `${(jpg.length / 1024 | 0)}KB ...`);
+    const md = await ocrImage(jpg);
+    if (md) appendScreenText(md);
   } catch (e) {
     log('⚠️ จับภาพจอ error:', e && e.message ? e.message : e);
   }
@@ -105,7 +115,7 @@ async function tick() {
 /** เริ่มจับหน้าจอ */
 function start() {
   if (on) return;
-  on = true; lastSig = null; lastOcrAt = 0; ocrTimes = [];
+  on = true; lastSig = null; pendingSig = null; lastOcrAt = 0; ocrTimes = [];
   log(`🖥️ เริ่มจับหน้าจอ · เช็คทุก ${CONFIG.screenCaptureSec}s · OCR เมื่อจอเปลี่ยน (สูงสุด ${CONFIG.ocrMaxPerMin}/นาที)`);
   try {
     if (process.platform === 'darwin' && systemPreferences.getMediaAccessStatus('screen') !== 'granted')

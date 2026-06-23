@@ -3,9 +3,19 @@ app/node_modules/
 .DS_Store
 usage-cost.json
 app/usage-cost.json
+app/retry-pending.json
+
+# เครื่องมือ AI/editor (Cowork/Claude) — ตั้งค่าเฉพาะเครื่อง ไม่ต้องคอมมิท
+.claude/
+
+# ── โฟลเดอร์ MVP/ทดลอง (โคลนโค้ดไปทดสอบ voiceprint ฯลฯ ไม่ต้องคอมมิท) ──
+เซนบล็อก/
 
 # ── ความลับ: ห้ามขึ้น git เด็ดขาด ──
 app/config.js
+
+# ── บริบทธุรกิจ (CONFIDENTIAL จาก Business Proposal) — เก็บในเครื่อง ──
+docs/บริบทธุรกิจ-PersonalDataBank.md
 
 # ── ข้อมูลส่วนตัว (lifelog): เสียง/ภาพจอ/ข้อความถอด ──
 app/recordings/
@@ -32,3 +42,4 @@ docs/รายงาน-คุณภาพ-STT-และการตัดสิ
 เทียบโมเดล-รอบสุดท้าย-4ไฟล์.html
 เทียบโมเดลถอดเสียง-ฉบับแก้ไข.html
 โหมดกลางวัน-กลางคืน-เข้าใจง่าย.html
+app/boss-voiceprint.json
